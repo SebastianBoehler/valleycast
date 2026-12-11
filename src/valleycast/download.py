@@ -1,0 +1,154 @@
+"""Download Bybit public spot order-book (ob200) and trade archives, one UTC day per folder.
+
+Each day folder gets a manifest with source URLs, sizes and SHA-256 hashes so that
+replays can verify they ran on exactly the bytes that were downloaded.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import tempfile
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
+
+ORDERBOOK_LIST = "https://www.bybitglobal.com/x-api/quote/public/support/download/list-files"
+TRADES_ROOT = "https://public.bybit.com/spot"
+HEADERS = {
+    "User-Agent": "research-client/0.1",
+    "Referer": "https://www.bybit.com/derivatives/en/history-data",
+}
+MANIFEST_SCHEMA = "valleycast.bybit-spot-day.v1"
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _save(url: str, path: Path) -> None:
+    if path.exists():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with requests.get(url, stream=True, timeout=120, headers=HEADERS) as response:
+        response.raise_for_status()
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as sink:
+            tmp = Path(sink.name)
+            try:
+                for block in response.iter_content(1 << 20):
+                    sink.write(block)
+            except BaseException:
+                tmp.unlink(missing_ok=True)
+                raise
+    if tmp.stat().st_size == 0:
+        tmp.unlink(missing_ok=True)
+        raise ValueError(f"empty download from {url}")
+    tmp.replace(path)
+
+
+def list_orderbook_archives(symbol: str, start: date, end: date, chunk_days: int = 7) -> dict[str, str]:
+    """Return {YYYY-MM-DD: url} for spot ob200 archives in [start, end].
+
+    The listing endpoint errors on long ranges, so it is queried in short chunks.
+    """
+    out: dict[str, str] = {}
+    lo = start
+    while lo <= end:
+        hi = min(end, lo + timedelta(days=chunk_days - 1))
+        out.update(_list_chunk(symbol, lo, hi))
+        lo = hi + timedelta(days=1)
+    return out
+
+
+def _list_chunk(symbol: str, start: date, end: date) -> dict[str, str]:
+    response = requests.get(
+        ORDERBOOK_LIST,
+        params={
+            "bizType": "spot", "productId": "orderbook", "symbols": symbol,
+            "interval": "daily", "startDay": start.isoformat(), "endDay": end.isoformat(),
+        },
+        headers=HEADERS,
+        timeout=30,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if payload.get("ret_code") != 0:
+        raise RuntimeError(f"orderbook listing failed: {payload}")
+    out = {}
+    for item in payload["result"]["list"]:
+        if item["symbol"] != symbol:
+            continue
+        url = item["url"]
+        if urlparse(url).hostname != "quote-saver.bycsi.com":
+            raise ValueError(f"unexpected download host in {url}")
+        out[item["date"]] = url
+    return out
+
+
+def day_dir(root: Path, symbol: str, day: date) -> Path:
+    return root / "raw" / "bybit_spot" / symbol / day.isoformat()
+
+
+def download_day(symbol: str, day: date, root: Path, orderbook_url: str | None = None) -> Path:
+    symbol = symbol.strip().upper()
+    if not symbol.isalnum():
+        raise ValueError("symbol must be alphanumeric")
+    out = day_dir(root, symbol, day)
+    manifest_path = out / "manifest.json"
+    if manifest_path.exists():
+        return manifest_path
+    if orderbook_url is None:
+        found = list_orderbook_archives(symbol, day, day)
+        if day.isoformat() not in found:
+            raise FileNotFoundError(f"no spot ob200 archive for {symbol} {day}")
+        orderbook_url = found[day.isoformat()]
+    trades_url = f"{TRADES_ROOT}/{symbol}/{symbol}_{day.isoformat()}.csv.gz"
+    ob_path, tr_path = out / "orderbook.zip", out / "trades.csv.gz"
+    _save(orderbook_url, ob_path)
+    _save(trades_url, tr_path)
+    manifest = {
+        "schema": MANIFEST_SCHEMA,
+        "provider": "Bybit public historical market data",
+        "category": "spot",
+        "symbol": symbol,
+        "date_utc": day.isoformat(),
+        "downloaded_at_utc": datetime.now(timezone.utc).isoformat(),
+        "orderbook_url": orderbook_url,
+        "trades_url": trades_url,
+        "files": {p.name: {"bytes": p.stat().st_size, "sha256": sha256(p)} for p in (ob_path, tr_path)},
+        "notes": [
+            "ob200 spot stream is pushed ~every 100 ms (conflated), not tick-by-tick",
+            "timestamps are exchange-side (ts, cts); no local receive timestamps",
+        ],
+    }
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest_path
+
+
+def download_range(symbol: str, start: date, end: date, root: Path) -> list[Path]:
+    urls = list_orderbook_archives(symbol, start, end)
+    paths = []
+    day = start
+    while day <= end:
+        url = urls.get(day.isoformat())
+        if url is None:
+            print(f"[skip] {day}: no archive listed")
+        else:
+            paths.append(download_day(symbol, day, root, url))
+            print(f"[ok]   {day}")
+        day += timedelta(days=1)
+    return paths
+
+
+def verify_manifest(folder: Path) -> dict:
+    manifest = json.loads((folder / "manifest.json").read_text())
+    for name, meta in manifest["files"].items():
+        if sha256(folder / name) != meta["sha256"]:
+            raise ValueError(f"hash mismatch for {folder / name}")
+    return manifest

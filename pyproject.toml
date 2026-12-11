@@ -1,0 +1,26 @@
+[project]
+name = "valleycast"
+version = "0.0.1"
+description = "Does deeper order-book liquidity forecast short-horizon BTC mid-price moves beyond top-of-book? Controlled study + pause-and-reveal replay."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=2.0",
+  "polars>=1.10",
+  "pyarrow>=17",
+  "orjson>=3.10",
+  "requests>=2.32",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[project.scripts]
+valleycast = "valleycast.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
