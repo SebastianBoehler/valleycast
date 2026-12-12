@@ -571,3 +571,43 @@ G = cross@D vs own, Gp = cross@D vs placebo@D, A = G_S − G_P.
 - Replication status: the split-R D = 0 perp→spot effect (+0.71 %) does not replicate in the
   crash period (+0.015 %); E07 main also found nothing significant at D = 0 (+0.18 %). The
   small, persistent spot→perp flow replicates in both splits.
+
+## 2026-12-13 · E14 tier 2 — neural quantile models on raw book windows (split R; exploratory, not pre-registered)
+`experiments/e14_seq.py` → `results/e14_seq.json`. Apple M4 Max GPU (MPS). Same E08 rows, origins
+and days as every split-R comparison (372 951 test rows, 23 days). Each neural arm is a 3-seed
+ensemble (quantiles averaged); GBDT comparators are the E08 10-seed ensembles. Target z = y/σ,
+9 non-crossing deciles. Hybrid = B1 features (MLP) + causal transformer (d 64, 3 layers) over the
+last 10 s of the 100 ms raw-book grid (44 channels, ts ≤ t; truncation test passes).
+
+| Arm | Pinball | vs B0v | vs GBDT B1 |
+|---|---|---|---|
+| **hyb_full** (raw book, all 10 levels) | **0.24698** | +6.92 % | **+0.663 %** [+0.577, +0.747] 23/23 |
+| hyb_causal (next-step pretraining) | 0.24702 | +6.91 % | +0.647 % |
+| hyb_mae (masked-span pretraining) | 0.24725 | +6.82 % | +0.555 % |
+| hyb_L1 (depth channels zeroed) | 0.24759 | +6.69 % | +0.419 % [+0.345, +0.501] 23/23 |
+| hyb_plac (previous-day depth) | 0.24781 | +6.61 % | +0.331 % |
+| gbdt_B2n | 0.24804 | +6.52 % | +0.236 % |
+| mlp_B2n | 0.24843 | +6.38 % | +0.082 % |
+| gbdt_B1 | 0.24863 | +6.30 % | — |
+| mlp_B1 | 0.24888 | +6.21 % | −0.099 % |
+
+Contrasts (day bootstrap, 95 %):
+- **Depth inside the hybrid:** hyb_full vs hyb_L1 **+0.245 %** [+0.171, +0.308] 18/23; vs hyb_plac
+  **+0.333 %** [+0.251, +0.405] 19/23. GBDT's hand-built depth gives +0.236 % (vs B1) and +0.24 %
+  (vs placebo): the raw-book model extracts at least as much from depth, slightly more against
+  the placebo.
+- **Sequence of the touch:** hyb_L1 vs mlp_B1 **+0.517 %** [+0.482, +0.552] 23/23. The largest
+  single gain on the ladder after B1 itself comes from 10 s of top-of-book history fed raw,
+  not from depth.
+- hyb_full vs gbdt_B2n **+0.428 %** [+0.353, +0.501] 23/23 — the best split-R model so far.
+- Placebo: hyb_plac vs hyb_L1 −0.088 % [−0.114, −0.062] 2/23. The seed-0 reading that
+  yesterday's depth "helps" (+0.18 %) was single-seed noise; with 3 seeds it hurts, as a placebo
+  should. The time-of-day arms (queued) remain as a control but are no longer needed to explain
+  an anomaly.
+- MLP on hand features ≈ GBDT (mlp_B1 −0.10 %, mlp_B2n vs mlp_B2n-p +0.18 %): the gain is the raw
+  window, not the learner.
+- **Pretraining does not help at this budget:** masked-span −0.108 % [−0.149, −0.058] 6/23; causal
+  next-step −0.016 % [−0.067, +0.039] 11/23 (6000 steps on the 23 fitting days).
+- Caveats: exploratory on split R, which has been used for many decisions; GBDT ensembles have 10
+  seeds and neural ones 3 (favours GBDT). Needs main-split and forward confirmation before any
+  claim; the DeepLOB B3 arms run on the Ferranti H100s.
