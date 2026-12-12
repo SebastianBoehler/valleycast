@@ -18,8 +18,12 @@ const GLSL_BOOK = /* glsl */`
     }
     return 0.0;
   }
+  // ob200 shows at most 200 levels per side; the last knot is the deepest visible level, so
+  // anything beyond it is unobserved (not "no liquidity" and not a plateau).
+  bool observed(int f, float p) { vec4 t = bk(f, 16); return p >= t.x && p <= t.z; }
 `;
 const GLSL_RAMP = /* glsl */`
+  float hatch() { return step(mod(gl_FragCoord.x + gl_FragCoord.y, 7.0), 1.2); }
   vec3 ramp(vec3 a, vec3 b, vec3 c, float x) {
     return mix(mix(a,b,min(2.0*x,1.0)),c,clamp(2.0*x-1.0,0.0,1.0)) / 255.0;
   }
@@ -33,8 +37,9 @@ const surfVert = /* glsl */`
   ${GLSL_BOOK}
   uniform int uF0;
   uniform float uDt, uNow, uP0, uPStep, uKX, uKZ, uPC, uHgt, uDRef;
-  out vec3 vN; out float vD; out float vT;
+  out vec3 vN; out float vD; out float vT; out float vObs;
   float hOf(float d) { return uHgt * abs(d) / uDRef; }
+  float hAt(int f, float p) { return observed(f, p) ? hOf(depthF(f, p)) : 0.0; }
   void main() {
     int j = int(position.x + 0.5), i = int(position.y + 0.5);
     int fShow = int(floor(uNow / uDt + 1e-3));
@@ -43,10 +48,11 @@ const surfVert = /* glsl */`
     float t = clamp(float(fr) * uDt, 0.0, uNow);
     float p = uP0 + float(j) * uPStep;
     float d = depthF(f, p);
-    float h = hOf(d);
-    float hl = hOf(depthF(f, p - uPStep)), hr = hOf(depthF(f, p + uPStep));
+    vObs = observed(f, p) ? 1.0 : 0.0;
+    float h = hAt(f, p);
+    float hl = hAt(f, p - uPStep), hr = hAt(f, p + uPStep);
     int fb = clamp(f - 2, 0, fShow), ff = clamp(f + 2, 0, fShow);   // ±200 ms: calmer shading, geometry stays exact
-    float hb = hOf(depthF(fb, p)), hf = hOf(depthF(ff, p));
+    float hb = hAt(fb, p), hf = hAt(ff, p);
     float dx = 2.0 * uPStep * uKX, dz = max(float(ff - fb), 1.0) * uDt * uKZ;
     vN = normalize(vec3(-(hr - hl) / dx, 1.0, -(hf - hb) / dz));
     vec3 vW = vec3((p - uPC) * uKX, h, t * uKZ);
@@ -60,11 +66,12 @@ const surfFrag = /* glsl */`
   ${GLSL_RAMP}
   uniform float uDt, uDRef, uNow;
   uniform vec3 uCam, uBg;
-  in vec3 vN; in float vD; in float vT;
+  in vec3 vN; in float vD; in float vT; in float vObs;
   void main() {
     vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
     float x = pow(abs(vD) / uDRef, .78);
     vec3 base = vD > 1e-5 ? rampAsk(x) : vD < -1e-5 ? rampBid(x) : vec3(.086,.106,.133);
+    if (vObs < 0.5) base = mix(vec3(.075,.085,.10), vec3(.16,.17,.20), hatch());
     vec3 col = base * (.69 + .33 * abs(N.y));
     col *= 1.0 + .22 * aaLine(vT / 10.0, 1.1);
     col = mix(col, uBg, .52 * clamp((uNow-vT)/90.0,0.0,1.0));
@@ -114,6 +121,7 @@ const heatFrag = /* glsl */`
     float d = depthF(f, p);
     float x = .85 * pow(min(1., abs(d)/uDRef), .76);
     vec3 col = d > 0.0 ? rampAsk(x) : d < 0.0 ? rampBid(x) : vec3(.075,.09,.11);
+    if (!observed(f, p)) col = mix(vec3(.06,.07,.085), vec3(.13,.14,.17), hatch());
     gl_FragColor = vec4(col, 1.0);
   }
 `;

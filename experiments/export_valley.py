@@ -67,6 +67,15 @@ def book_frames(day: date, t0_ms: int, n: int, frame_ms: int) -> pl.DataFrame:
     t1 = t0_ms + (n - 1) * frame_ms
     b = (pl.scan_parquet(book_path(DATA, "BTCUSDT", day)).select(cols)
          .filter(pl.col("ts").is_between(t0_ms - 60_000, t1)).collect().sort("ts"))
+    # visible reach per side (distance of the deepest of the <= 200 published levels), C++ replay (E05)
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cpp" / "build"))
+    import vcengine as ve
+
+    r = ve.replay_book(str(DATA / "raw" / "bybit_spot" / "BTCUSDT" / day.isoformat() / "orderbook.zip"), [1.0])
+    reach = pl.DataFrame({"ts": r["ts"], "reach_bid_bp": r["reach_bid_bp"], "reach_ask_bp": r["reach_ask_bp"]})
+    reach = reach.filter(pl.col("ts").is_between(t0_ms - 60_000, t1)).unique("ts", keep="last").sort("ts")
+    b = b.unique("ts", keep="last").sort("ts").join(reach, on="ts", how="left")
     frames = pl.DataFrame({"ts": t0_ms + np.arange(n, dtype=np.int64) * frame_ms})
     return frames.join_asof(b, on="ts", strategy="backward")
 
@@ -89,6 +98,11 @@ def side_knots(f: pl.DataFrame, side: str) -> tuple[np.ndarray, np.ndarray]:
     near = (band_px <= px[:, -1:]) if side == "ask" else (band_px >= px[:, -1:])
     band_px = np.where(near, px[:, -1:], band_px)
     band_c = np.where(near, cum[:, -1:], band_c)
+    # bands beyond the visible reach are censored (their sum is just "everything shown"): collapse
+    # them onto the deepest visible level; the viewer renders beyond the last knot as unobserved
+    reach_px = mid * (1 + sign * f[f"reach_{side}_bp"].to_numpy() * 1e-4)
+    far = np.asarray(BAND_BPS)[None, :] > f[f"reach_{side}_bp"].to_numpy()[:, None]
+    band_px = np.where(far, reach_px[:, None], band_px)
     p = np.concatenate([px, band_px], axis=1)
     c = np.maximum.accumulate(np.concatenate([cum, band_c], axis=1), axis=1)
     return p, c
@@ -114,8 +128,9 @@ def main() -> None:
                     help="which saved LightGBM models: e02 (B1/B2 absolute depth) or e04_* (B1/B2n scale-free "
                          "depth). The day must be a test or forward day for that split.")
     args = ap.parse_args()
-    if args.day not in splits.TEST:
-        raise SystemExit("export test days only (out-of-sample forecasts)")
+    oos = splits.TEST_R if args.models == "e04_r" else splits.TEST + splits.FORWARD
+    if args.day not in oos:
+        raise SystemExit(f"export out-of-sample days for {args.models} only")
     if 1000 % args.frame_ms:
         raise SystemExit("--frame-ms must divide 1000")
     name = args.name or f"{args.day.isoformat()}"
@@ -204,7 +219,8 @@ def main() -> None:
         },
         "quantile_levels": [round(0.1 * i, 1) for i in range(1, 10)],
         "forecasts_bp": {k: [[round(float(x), 3) for x in r] for r in v] for k, v in forecasts.items()},
-        "note": "book = as-of replay state per frame (top-10 levels exact, cumulative bp bands beyond); "
+        "note": "book = as-of replay state per frame (top-10 levels exact, cumulative bp bands beyond, "
+                "censored bands collapsed onto the deepest visible ob200 level); "
                 "forecasts = deciles of 5 s mid change, fit on train days, this day is out-of-sample",
     }
     out = Path("viz/data") / f"{name}.js"

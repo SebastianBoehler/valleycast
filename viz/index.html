@@ -16,7 +16,7 @@
 </header>
 <main id="main">
   <canvas id="gl"></canvas>
-  <div id="p3" aria-label="Cumulative bid and ask depth in BTC"><div id="labels3"></div></div>
+  <div id="p3" aria-label="Cumulative bid and ask depth in BTC"><div id="labels3"></div><small id="unobs">Hatched: beyond the 200 levels the feed publishes</small></div>
   <section>
     <nav aria-label="Forecast model">
       <button id="B1" disabled>B1 Top of book</button>
@@ -41,7 +41,7 @@
 </footer>
 <div id="err" role="alert" hidden></div>
 <script>
-  window.VALLEY_FILES = ['2026-12-08'];
+  window.VALLEY_FILES = ['2026-12-08', '2026-10-15'];
 </script>
 <!-- Classic local scripts keep the viewer usable from file://. -->
 <script src="book.js"></script>
