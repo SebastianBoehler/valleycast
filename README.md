@@ -72,7 +72,7 @@ Split R is Sep–Oct 2026 (calm, 23 test days); the main split is Nov–Dec 2026
 
 | Question | Answer (pinball skill, 95 % day-bootstrap interval) |
 |---|---|
-| Does top of book beat a volatility-scaled random walk? | Yes. +6.2 % on R (23/23 days) and +2.7 % in the crash (12/12). 76 % of it is a better volatility forecast, not direction (E08). |
+| Does top of book beat a volatility-scaled random walk? | Yes. +6.3 % on R (23/23 days), +4.6 % against a recalibrated random walk, and +2.7 % in the crash (12/12). Only 14 % of it is a scalar volatility forecast; about 60 % is directional, carried by asymmetric deciles around the zero atom (E14). |
 | Is that skill stale-quote catch-up? | No. 82 % survives when the first 250 ms after the origin are cut from the target (E08). |
 | Does deeper depth help beyond top of book? | A little, in calm markets. +0.24 % [+0.21, +0.27] with 10 seeds, 23/23 days, and the same margin over a previous-day placebo, which itself adds nothing. In the crash period: +0.00 % (E04, E08). |
 | Is that BTC-specific? | No. It replicates with placebo control on ETH, SOL and DOGE, and reverses on ADA (4.4 bp tick) (E10). |

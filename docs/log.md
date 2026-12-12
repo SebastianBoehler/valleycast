@@ -473,3 +473,55 @@ in the direction of the forecast median, before spread, fees and latency.
   Depth narrows the interval by 0.9 % at equal coverage. B1 is 8.5 % narrower than B0v. For a
   quoting strategy, this kind of width reduction is the relevant quantity. Its value depends on
   fills, queue position and adverse selection, which these data cannot simulate (plan E6).
+
+## 2026-12-13 · Idea round (three independent maps) and E14 tier 0: a headline correction
+Idea maps are in `docs/ideas/`:
+- the shared brief;
+- own basins, written first;
+- Opus;
+- GPT-6.3;
+- the merged map (8 basins).
+
+GPT-6.3 found two documentation and analysis issues, both verified:
+- σ is coalesce(rv₃₀₀, rv₃₀, floor) with a floor, not max(rv₃₀₀, rv₃₀). The docs were wrong; the
+  code is unchanged.
+- E08's "B1-scale" kept B1's **asymmetry**.
+
+`experiments/e14_cached.py` → `results/e14_cached.json`. These are exploratory diagnostics on
+E08's cached 10-seed ensembles, with no refits, on 372 951 R test rows.
+
+**1. Decomposition, redone (supersedes E08's Rule S reading).** Skill vs B0v:
+
+| Layer kept from the model | B1 | Share of B1 skill | B2n | Depth gain at this layer |
+|---|---|---|---|---|
+| One scalar width on B0v's symmetric shape | +0.88 % | 14 % | +0.87 % | −0.012 % (4/23) |
+| Symmetric per-decile half-widths, median 0 | +2.49 % | 39 % | +2.46 % | −0.023 % (2/23) |
+| Own (asymmetric) shape minus median | +5.29 % | 84 % | +5.09 % | −0.215 % (0/23) |
+| Full forecast | +6.30 % | 100 % | +6.52 % | **+0.236 %** (23/23) |
+
+- **The model is not mostly a volatility forecast.**
+  - Pure scalar volatility gives only 14 % of the skill.
+  - The symmetric shape gives a further 25 %: tail weight vs zero mass, i.e. how likely a move is
+    at all.
+  - Asymmetry gives about 45 %: which side of the zero atom the inner deciles leave from.
+  - The median gives the last ~16 %.
+- With half of all outcomes at exactly 0, direction is expressed mainly through asymmetric inner
+  deciles, not through the median. E08's "76 % is scale" counted that asymmetry as scale.
+  **Corrected reading:** about 40 % of the skill is symmetric (scale and activity) and about 60 %
+  is directional (asymmetry plus median).
+- **Depth's gain is entirely directional.** It is zero or slightly negative at every symmetric
+  layer. Removing the median from B2n costs more than removing it from B1: depth moves the
+  median.
+
+**2. Zero atom.** 49.5 % of outcomes are y = 0. B1 places its median within 0.01 bp of 0 on 72 % of
+rows. The P(Y ≤ q50) − P(Y < q50) gap is only 2 pp, so the deciles sit near the atom but rarely
+exactly on it. The cached probe shows that snapping |q| < 0.1 bp to 0 is worth about 0.1 %.
+
+**3. Online pinball recalibration** (causal: a label is used only after it resolves; η chosen on
+the calibration days; the same updater is applied to every model):
+- B0v improves by **+1.83 %** [+1.49, +2.18], 23/23 days (η = 0.01).
+- B1 and the placebo pick η = 0 (no gain). B2n gains +0.008 %.
+- **B1 vs the recalibrated B0v: +4.56 %** [+4.22, +4.93], 23/23 days. The raw +6.3 % was partly
+  B0v's miscalibration.
+- Depth after recalibration: B2n vs B1 +0.244 % [+0.209, +0.277]; B2n vs placebo +0.248 %. Both
+  unchanged.

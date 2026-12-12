@@ -26,7 +26,7 @@ are the frozen E12 models, trained on 2026-11-13 … 2026-12-10. Their SHA-256 h
 - **Inputs:** features computed from Bybit spot ob200 messages and trades with `ts ≤ t`, by
   `valleycast.features.build`. The C++ engine `vcengine` produces the same features, bit-exact
   with Python.
-- **Output:** z-deciles. Multiply by σ = max(rv₃₀₀ | rv₃₀ | 0.05) · √5 to get bp.
+- **Output:** z-deciles. Multiply by σ = max(rv₃₀₀ (rv₃₀ if missing), 0.05) · √5 to get bp.
 - Inference takes about 20 µs per origin in C++.
 
 ## Evaluation
@@ -38,7 +38,7 @@ Pinball skill vs a volatility-scaled random walk (B0v). Day bootstrap, 95 % inte
 | Nov–Dec 2026, crash (12 days) | +2.7 % | +0.00 % | depth adds nothing |
 | Forward, 28 days from 2026-12-14 | *pending* | *pending* | pre-registered (E12) |
 
-- 76 % of B1's skill is a better volatility forecast, not direction.
+- Only 14 % of B1's skill is a scalar volatility forecast; about 60 % is directional (E14).
 - The gross directional edge is ≤ about 1 bp per 5 s (E13). **This is not a trading signal on its
   own.**
 

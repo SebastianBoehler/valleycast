@@ -236,7 +236,7 @@ SIGMA_FLOOR = 0.05  # bp per sqrt(s)
 
 
 def add_sigma(df: pl.DataFrame, horizon_s: int = HORIZON_S) -> pl.DataFrame:
-    """Causal scale sigma = max(rv_300s | rv_30s | floor) * sqrt(h) and standardized target z = y / sigma."""
+    """Causal scale sigma = max(coalesce(rv_300s, rv_30s, floor), floor) * sqrt(h); target z = y / sigma."""
     s = pl.coalesce(pl.col("rv_300s"), pl.col("rv_30s"), pl.lit(SIGMA_FLOOR)).clip(SIGMA_FLOOR) * np.sqrt(horizon_s)
     return df.with_columns(sigma=s).with_columns(z=pl.col("y") / pl.col("sigma"))
 

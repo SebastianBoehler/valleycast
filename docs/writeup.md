@@ -17,9 +17,12 @@ limit-order-book (LOB) forecasting:
 
 Four findings:
 1. A gradient-boosted quantile model on top-of-book features beats a volatility-scaled random walk
-   by 6.2 % pinball on every one of 23 test days. **76 % of that skill is a better conditional
-   volatility forecast, not direction.** 82 % of it survives when the first 250 ms after the
-   origin, the stale-quote catch-up window, are removed from the target.
+   by 6.3 % pinball on every one of 23 test days. Against the same baseline after causal online
+   recalibration, the margin is 4.6 %. **Only 14 % of the skill is a scalar volatility forecast.**
+   About 40 % is symmetric shape (how likely any move is), and about 60 % is directional. With
+   half of all outcomes at exactly zero, direction lives in which side of the zero atom the inner
+   deciles leave from, not in the median. 82 % of the skill survives when the first 250 ms after
+   the origin, the stale-quote catch-up window, are removed from the target.
 2. Scale-free depth features add a further **+0.24 %** (10 seeds, 23/23 days). A placebo built
    from the previous day's depth adds exactly nothing (−0.004 %). The gain replicates, with
    placebo control, on ETH, SOL and DOGE. It **reverses** on the largest-tick pair (ADA, 4.4 bp
@@ -55,7 +58,7 @@ bit-exact with the research pipeline, and a viewer.
 
 ## 2. Target, models, metric
 - **Target:** y = 5 s mid change in bp, modelled as z = y / σ with
-  σ = max(rv₃₀₀ | rv₃₀ | 0.05) · √5, all causal.
+  σ = max(rv₃₀₀, 0.05) · √5, with rv₃₀ standing in when rv₃₀₀ is missing; all causal.
 - **B0v:** σ times the training-set deciles of z (a volatility-scaled random walk).
 - **B1 (32 features):** returns, realised volatility, mid-move counts, spread, level-1 sizes and
   imbalance, level-1 OFI and trade flow, at 1, 5 and 30 s.
@@ -78,23 +81,29 @@ bit-exact with the research pipeline, and a viewer.
 
 ## 4. Results
 
-### 4.1 Where the top-of-book skill comes from (E04, E08; split R)
-| Model | Skill vs B0v |
-|---|---|
-| B0s: scale-only GBDT | +2.81 % |
-| B1-loc: B0v's shape, centred on B1's median | +1.59 % |
-| B1-scale: B1's shape, zero median | +4.74 % |
-| B1 | +6.22 % (10 seeds: +6.16 … +6.26 %, 23/23 days) |
-| B2n | +6.46 % |
+### 4.1 Where the top-of-book skill comes from (E04, E08, E14; split R)
+| What is kept from the forecast (10-seed ensemble) | Skill vs B0v | Share of B1 |
+|---|---|---|
+| One predicted width on a fixed symmetric shape | +0.88 % | 14 % |
+| Symmetric per-decile half-widths, median 0 | +2.49 % | 39 % |
+| Own asymmetric shape, median removed | +5.29 % | 84 % |
+| B1, full | +6.30 % (23/23 days) | 100 % |
+| B1 vs online-recalibrated B0v | +4.56 % [+4.22, +4.93] | — |
 
-- **Mostly scale.** B1-scale holds 76 % of B1's skill.
-- **The direction signal is real but weak.** The correlation of B1's median with y is 0.18.
-  Where |median| > 0.1 σ (15 % of rows), the sign is right 60.8 % of the time. Half of all 5 s
-  outcomes are exactly zero.
+- **Mostly not volatility.** Pure scalar volatility explains 14 % of B1's skill. The symmetric
+  shape (tail weight vs zero mass) adds 25 %.
+- **Direction matters more than the median suggests.** The median's correlation with y is only
+  0.18 and B1 puts it within 0.01 bp of zero on 72 % of rows. But half of all outcomes are exactly
+  0, so the directional signal sits in the asymmetric inner deciles. Asymmetry and median together
+  are about 60 % of the skill.
+- **Erratum.** An earlier version (E08, Rule S) called 76 % of the skill "scale". That
+  decomposition kept the forecast's asymmetry; an independent referee caught the error.
 - **Not catch-up.** Refit on y from t + 250 ms to t + 5 s with inputs frozen at t, B1 keeps
   +5.08 % (82 %). The first 250 ms are very predictable (+9.9 %) but tiny: std 0.24 bp, and only
   7.7 % of rows move.
-- **Regime.** In the main-split crash period, B1 beats B0v by +2.69 %, still on 12/12 days.
+- **The baseline needs recalibrating too.** Causal online pinball recalibration improves B0v by
+  1.8 % and leaves B1 and B2n unchanged. The fair top-of-book margin is therefore +4.6 %.
+- **Regime.** In the main-split crash period B1 beats B0v by +2.69 %, still on 12/12 days.
 
 ### 4.2 Depth, under placebo control (E02, E04, E08, E11)
 | Comparison (split R) | Skill | 95 % interval | Days better |
@@ -194,8 +203,10 @@ The registration was pushed before the first forward day (2026-12-14) existed.
 - **Shows:** on liquid, small-tick crypto spot books, a small piece of 5 s information sits
   beyond level 1. It is a few tenths of a percent of pinball loss. It is robust to seeds,
   catch-up and a timing placebo, and it appears in calm markets.
-- **Shows:** most "order-book forecast skill" at this horizon is volatility forecasting. Any
-  headline number should be split into scale and location before being compared with prior work.
+- **Shows:** at this horizon the skill splits into about 40 % symmetric (volatility and the
+  chance that the price moves at all) and about 60 % directional, carried by asymmetric deciles
+  around the zero atom. Depth adds only to the directional part. A baseline must be recalibrated
+  as carefully as the model, or the reported skill is inflated by about a third.
 - **Does not show:**
   - economic value beyond gross markouts (E13): no fills, fees or queue positions are modelled;
   - deep-architecture results: DeepLOB, TLOB and MLPLOB are deferred to GPU time;
