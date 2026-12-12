@@ -76,3 +76,32 @@ Reading
   too optimistic — the measured gain is smaller.
 - Calibration: frozen per-level scaling from the calm calibration days still gives 80–83 %
   coverage on the test days; B1/B2 raw coverage is already 79 %.
+
+## 2026-12-12 — E01 pilot: zero-shot time-series foundation models, 5 s, price-only
+
+Setup: same splits; origins every 60 s on the 1 s grid (17,107 test origins — a different
+origin set from E02, so compare *skill vs B0v* across tables, not raw pinball). Input = last
+512 s of 1 s mid prices; output = deciles of mid at t+5 s converted to bp. Cross-origin
+attention disabled (Chronos-3) and verified batched == solo. "cal" = per-level scale fitted on
+the calibration days. Batched cost on the M4 Max (Chronos-2/TimesFM on MPS, Chronos-3/TiRex on
+CPU).
+
+| model | variant | pinball | 80 % cov | width (bp) | median MAE (bp) | skill vs B0v-300 cal [CI] | days | ms/series |
+|---|---|---|---|---|---|---|---|---|
+| B0v 60 s | cal | 1.0031 | 0.801 | 8.31 | 2.457 | +0.17 % [0.04, 0.33] | 9/12 | – |
+| B0v 300 s | cal | 1.0048 | 0.802 | 8.03 | 2.457 | — | | – |
+| TiRex | raw | 1.0109 | 0.778 | 7.98 | 2.511 | −0.61 % [−1.30, −0.09] | 3/12 | 75 |
+| Chronos-3-small | cal | 1.0135 | 0.792 | 7.86 | 2.517 | −0.87 % [−1.31, −0.40] | 2/12 | 21 |
+| Chronos-2 | raw | 1.0138 | 0.768 | 7.61 | 2.526 | −0.90 % [−1.48, −0.56] | 0/12 | 1.9 |
+| TimesFM-2.5 | raw | 1.0162 | 0.793 | 8.42 | 2.518 | −1.14 % [−1.75, −0.61] | 1/12 | 6.2 |
+| B0 unconditional | cal | 1.0908 | 0.622 | 3.99 | 2.457 | −8.56 % | 0/12 | – |
+
+Reading
+- **Every zero-shot foundation model loses to the vol-scaled random walk** (−0.6 % to −1.1 %,
+  CIs exclude zero, worse on 9–12 of 12 days). Their medians are worse than "no change"
+  (MAE 2.51–2.53 vs 2.46 bp): they extrapolate short-term trends that don't persist at 5 s.
+  Their interval widths are reasonable — they've learned scale, not direction.
+- For contrast, E02's LightGBM B1/B2 beat B0v by +2.2–2.8 % on every test day. The
+  "beat the TSFMs" claim is therefore easy and not interesting on its own; the real bar is B0v.
+- Not yet tried (E3): trailing-return inputs instead of price levels, Chronos-2/3 with order-book
+  covariates, Chronos-3-base, scoring on the shared E02 origins, LoRA / fine-tuning.
