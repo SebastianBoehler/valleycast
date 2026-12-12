@@ -22,6 +22,7 @@ tsfm = [
     "chronos-forecasting>=2.0",
     "timesfm[torch]>=3.0.2",
     "tirex-ts>=1.4.2",
+    "peft>=0.15",
     "torch>=2.15.0",
 ]
 
