@@ -1,0 +1,208 @@
+# What survives the controls? Decomposing 5-second order-book forecast skill on public crypto archives
+
+Draft, 2026-12-13. Every number below comes from a committed script and is logged in
+[`docs/log.md`](log.md), with the pre-registration it was tested under. Results marked
+*pending* are running or waiting for forward days.
+
+## Abstract
+We forecast the Bybit BTC/USDT spot mid-price 5 s ahead as nine deciles, using only public
+exchange archives, and ask a narrow question: does the order book beyond the best quotes help?
+We answer it under a set of negative controls that are standard in empirical economics but rare in
+limit-order-book (LOB) forecasting:
+- whole-day, time-ordered splits with an untouched replication period;
+- update-anchored features that a truncation test proves causal;
+- **time-shifted placebos** that keep each feature family's distribution but break its timing;
+- seed × day inference;
+- decision rules fixed in a pre-registration committed to GitHub before each test.
+
+Four findings:
+1. A gradient-boosted quantile model on top-of-book features beats a volatility-scaled random walk
+   by 6.2 % pinball on every one of 23 test days. **76 % of that skill is a better conditional
+   volatility forecast, not direction.** 82 % of it survives when the first 250 ms after the
+   origin, the stale-quote catch-up window, are removed from the target.
+2. Scale-free depth features add a further **+0.24 %** (10 seeds, 23/23 days). A placebo built
+   from the previous day's depth adds exactly nothing (−0.004 %). The gain replicates, with
+   placebo control, on ETH, SOL and DOGE. It **reverses** on the largest-tick pair (ADA, 4.4 bp
+   tick). It vanishes in a high-volatility period.
+3. The BTC perpetual's apparent lead over spot is confined to ≲ 100 ms, inside what exchange
+   timestamps can resolve. How long a "lead" appears to be depends on how strong the own-market
+   baseline is.
+4. Models do not transfer cleanly across symbols. Pooling five pairs helps BTC and hurts the
+   large-tick pairs, and leave-one-symbol-out models keep 43–98 % of own-symbol skill, falling
+   with relative tick size.
+
+The protocol also overturned one of our own earlier claims: E02's significant depth gain did
+not survive its placebo. We release the evaluator, the manifests, a C++ replay engine that is
+bit-exact with the research pipeline, and a viewer.
+
+## 1. Data and clock
+- **Source:** Bybit public archives. Spot `ob200` (200-level snapshots plus deltas at about a
+  100 ms push cadence) and trades for BTCUSDT; the linear perpetual for BTCUSDT (E07, E09); spot
+  for ETH, SOL, DOGE and ADA (E10). SHA-256 manifests are verified for every day.
+- **Book replay:** deterministic. The C++ engine `vcengine` is bit-identical to the Python replay
+  on every row and all 58 columns (E05; BTC 2026-10-04 for E10).
+- **Clock:** forecast origins are shared by all models, one per 5 s block, with 100 ms phase
+  cycling through the block. Features use only messages with `ts ≤ t`. A truncation test checks
+  this: features are bit-identical when every message after t is deleted or perturbed. Training
+  origins are every 2 s.
+- **Validity:** a row is excluded if a reset, an update-id gap or a > 1 s book stall falls in
+  [t − 60 s, t + 5 s]. Across 102 days there were 0 update-id gaps and 0 crossed books (E1).
+  The > 1 s rule also masks quiet weekend periods. A relaxed rule changes no headline number
+  (E1). Because the mask looks 5 s ahead, E11 refits under a causal "eligible at t" mask
+  (*pending*).
+- **Feed censoring:** ob200 reaches only about 8–16 bp from the mid. Depth bands at 25 bp and
+  beyond are censored and not used. The viewer hatches them as unobserved.
+
+## 2. Target, models, metric
+- **Target:** y = 5 s mid change in bp, modelled as z = y / σ with
+  σ = max(rv₃₀₀ | rv₃₀ | 0.05) · √5, all causal.
+- **B0v:** σ times the training-set deciles of z (a volatility-scaled random walk).
+- **B1 (32 features):** returns, realised volatility, mid-move counts, spread, level-1 sizes and
+  imbalance, level-1 OFI and trade flow, at 1, 5 and 30 s.
+- **B2n (66 features):** B1 plus 34 scale-free depth features: cumulative and per-level
+  imbalances through level 10, normalised multi-level OFI for levels 2–5, and relative changes in
+  near-touch band depth.
+- **Learner:** LightGBM quantile regression, one model per decile, early stopping on the last 5
+  training days.
+- **Score:** mean pinball loss over the nine deciles. Skill is 1 − loss / loss_reference. We also
+  report 80 % coverage and width.
+- **Inference:** a day bootstrap (4000 replicates) with a 3-day block bootstrap as a check, and a
+  seed × day bootstrap where seeds vary.
+
+## 3. Splits
+| Split | Train | Calibration | Test | Character |
+|---|---|---|---|---|
+| R (replication) | 2026-09-01 … 09-28 | 09-29 … 10-03 | 10-04 … 10-26 (23 d) | calm; registered before download |
+| main | 10-27 … 11-23 | 11-24 … 11-28 | 11-29 … 12-10 (12 d) | crash; exploratory |
+| forward | 11-13 … 12-10 (refit) | — | first 28 certified days from 12-14 | registered before the days exist (E12) |
+
+## 4. Results
+
+### 4.1 Where the top-of-book skill comes from (E04, E08; split R)
+| Model | Skill vs B0v |
+|---|---|
+| B0s: scale-only GBDT | +2.81 % |
+| B1-loc: B0v's shape, centred on B1's median | +1.59 % |
+| B1-scale: B1's shape, zero median | +4.74 % |
+| B1 | +6.22 % (10 seeds: +6.16 … +6.26 %, 23/23 days) |
+| B2n | +6.46 % |
+
+- **Mostly scale.** B1-scale holds 76 % of B1's skill.
+- **The direction signal is real but weak.** The correlation of B1's median with y is 0.18.
+  Where |median| > 0.1 σ (15 % of rows), the sign is right 60.8 % of the time. Half of all 5 s
+  outcomes are exactly zero.
+- **Not catch-up.** Refit on y from t + 250 ms to t + 5 s with inputs frozen at t, B1 keeps
+  +5.08 % (82 %). The first 250 ms are very predictable (+9.9 %) but tiny: std 0.24 bp, and only
+  7.7 % of rows move.
+- **Regime.** In the main-split crash period, B1 beats B0v by +2.69 %, still on 12/12 days.
+
+### 4.2 Depth, under placebo control (E02, E04, E08, E11)
+| Comparison (split R) | Skill | 95 % interval | Days better |
+|---|---|---|---|
+| B2n vs B1, 10-seed ensemble | +0.236 % | [+0.205, +0.266] | 23/23 |
+| B2n vs B1, seed × day | — | [+0.158, +0.294] | 10/10 seeds > 0 |
+| B2n vs previous-day placebo | +0.240 % | [+0.214, +0.266] | 23/23 |
+| placebo vs B1 | −0.004 % | [−0.015, +0.007] | 11/23 |
+| B2n vs B1, late target (t + 250 ms → t + 5 s) | +0.180 % | [+0.155, +0.203] | 23/23 |
+
+- **Main split (crash):** B2n vs B1 +0.003 % [−0.03, +0.04]. Depth adds nothing when 5 s
+  volatility is four times higher.
+- **The protocol overturned a claim (E02).** On the main split, the original 44-feature depth set
+  "helped" (+0.08 %, CI excluding zero). A previous-day placebo matched it, so the claim was
+  withdrawn before any replication.
+- A cyclic-donor bug in the placebo, found by a referee, inflated the E04 contrast. The corrected,
+  non-cyclic placebo is used from E08 on.
+- **What in depth carries the gain (E11, *pending*):**
+  - ranks ≥ 2 alone vs cumulative imbalances;
+  - depth vs a touch-only feature control;
+  - placebos lagged within the day by 5 min, 1 h, 6 h and 24 h.
+
+### 4.3 Across symbols and tick sizes (E10; split R; one seed)
+| Pair | Relative tick | B1 vs B0v | B2n vs B1 | B2n vs placebo | Pooled B1 vs own | Leave-one-out / own |
+|---|---|---|---|---|---|---|
+| BTC | 0.012 bp | +6.41 % | +0.217 % (22/23) | +0.182 % | +0.154 % | 0.91 |
+| ETH | 0.041 bp | +4.51 % | +0.109 % (21/23) | +0.157 % | +0.034 % | 0.98 |
+| SOL | 0.94 bp | +4.49 % | +0.150 % (19/23) | +0.177 % | −0.150 % | 0.76 |
+| DOGE | 1.22 bp | +2.62 % | +0.214 % (23/23) | +0.242 % | −0.091 % | 0.64 |
+| ADA | 4.38 bp | +6.61 % | −0.185 % (1/23) | −0.094 % | −0.314 % | 0.43 |
+
+- The depth gain is not a BTC artefact. It replicates with placebo control on every pair with a
+  relative tick ≤ 1.2 bp, and reverses at 4.4 bp.
+- On ADA the placebo also loses to B1. The per-symbol fit overfits the extra columns. In the
+  pooled model, ADA's depth effect is neutral.
+- **Neither pre-registered universality claim holds:**
+  - U1 (pooling helps): mean −0.073 % [−0.102, −0.044].
+  - U2 (leave-one-symbol-out keeps ≥ 90 %): mean 0.75 [0.73, 0.76].
+- Every leave-one-out model still beats B0v on 23/23 days for every pair.
+
+### 4.4 Cross-market timing: does the perpetual lead? (E07, E09; split R)
+- **E07, full spot baseline B1:**
+  - At the pre-registered 100 ms delay the perp adds +0.080 % [−0.034, +0.195]: **H3 fails**.
+  - At delay 0 it adds +0.44 %, but its placebo adds +0.51 %.
+  - At ≥ 250 ms it is negative, and the intervals become too narrow (coverage 0.79).
+  - Perp features do not add beyond spot depth: B2nP vs B2n +0.048 %, not significant.
+- **E09, symmetric compact baselines, both directions:**
+
+| Delay | perp → spot | spot → perp | Asymmetry |
+|---|---|---|---|
+| 0 ms | +0.71 % | +0.10 % | +0.61 % |
+| 100 ms | +0.35 % | +0.06 % | +0.28 % |
+| 250 ms | +0.20 % (placebo-controlled +0.12 %) | +0.06 % | +0.14 % [+0.004, +0.29] |
+| 2 s | +0.10 % | +0.04 % | +0.06 % (n.s.) |
+
+- **Reconciliation.** Against the full B1, cross-market information at ≥ 250 ms is zero.
+  Against a weaker own-market model it appears to persist to about 0.5 s. The apparent length of
+  a lead–lag relation is a property of the baseline as well as of the market.
+- Arrival-time evidence would need receive-timestamped capture, which public archives do not
+  provide.
+- Main-split replications of E07 and E09: *pending*.
+
+### 4.5 Foundation models (E01, E03)
+- **Zero-shot on price levels:** Chronos-2, Chronos-3-small, TimesFM-2.5 and TiRex all lose to
+  B0v, by 0.6–1.1 %, on 9–12 of 12 days. Their medians are worse than no change.
+- **On 5 s returns:** Chronos-2 beats B0v by +1.1 % (22/23 days on R).
+- **With B1/B2n covariates:** Chronos-2 beats B0v by +0.5–0.6 %.
+- No foundation-model configuration comes within 5 % of B1.
+- Remaining runs (Chronos-3-small/base, TiRex) and the Holm-corrected final scoring: *pending*.
+
+### 4.6 Forward confirmation (E12, *pending*)
+The registration was pushed before the first forward day (2026-12-14) existed.
+- **Models:** frozen 10-seed ensembles of B1, B2n and the previous-day placebo, trained on
+  2026-11-13 … 12-10. Model hashes are committed before scoring.
+- **Sample:** the first 28 certified days.
+- **Hypotheses:** F1, B2n beats B1; F2, B2n beats the placebo; F3, B1 beats B0v.
+- **Reading:** the R split (calm) says yes, the main split (crash) says no. This is the test
+  that decides between "depth helps in calm markets" and "depth helped in one period".
+
+### 4.7 Latency (E05)
+- C++ path from book message to decision (book, B2n features, compiled GBDT): p50 40 µs,
+  p99 203 µs back-to-back on a loaded workstation.
+- Offline/streaming forecast parity: max difference 1.6e-13 bp.
+
+## 5. What this does and does not show
+- **Shows:** on liquid, small-tick crypto spot books, a small piece of 5 s information sits
+  beyond level 1. It is a few tenths of a percent of pinball loss. It is robust to seeds,
+  catch-up and a timing placebo, and it appears in calm markets.
+- **Shows:** most "order-book forecast skill" at this horizon is volatility forecasting. Any
+  headline number should be split into scale and location before being compared with prior work.
+- **Does not show:**
+  - economic value: no fills, fees or queue positions are modelled;
+  - deep-architecture results: DeepLOB, TLOB and MLPLOB are deferred to GPU time;
+  - venue-arrival lead–lag.
+- **Limitations:** one venue; five symbols (descriptive across tick sizes); single-seed fits
+  outside BTC; and the exchange's 100 ms conflation, which hides sub-push dynamics.
+
+## 6. Protocol (reusable)
+1. Fix splits by whole day; register hypotheses and decision rules in a commit before the test.
+2. Build update-anchored features; prove causality with truncation and perturbation tests.
+3. For every feature-family claim, fit a time-shifted placebo of that family. Non-cyclic
+   donors; same rows; same seeds.
+4. Report seed × day intervals; never a single default seed.
+5. Decompose skill into scale and location; remove the catch-up window.
+6. For cross-market claims, use a per-delay placebo and both directions, against a strong
+   own-market baseline.
+7. Confirm on days that did not exist when the protocol was registered.
+
+## Reproduction
+Each `experiments/eNN_*.py` writes `results/eNN_*.json`. Pre-registrations are in
+`docs/prereg/`, referee reports in `docs/review/`, and the research log in `docs/log.md`.

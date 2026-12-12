@@ -424,3 +424,24 @@ trade inside). One seed per model; 23 shared test days; day bootstrap paired acr
   other pairs transfers well only between pairs with similar tick regimes, and naive pooling
   without a symbol or tick identifier hurts the large-tick pairs. Extension (not pre-registered,
   would need its own prereg): pooled model with log relative tick as a feature.
+
+## 2026-12-13 · Queue restart; E11 and E12 registered
+- The background queue (`queue.sh`), the running E07 main fit and the paused Chronos-3 E03 chain
+  all died at about 23:00 on 12-12 without an exit line or a memory-pressure entry in the system
+  log. Most likely the tool shell that launched them was cleaned up. Jobs now start in their own
+  session (`setsid`). E07 main restarted from cached features. No results were lost: E07 main
+  writes nothing until all fits finish, and every E03 forecast file finished before the crash is
+  kept.
+- **E11** (`docs/prereg/2026-12-13-depth-anatomy.md`, committed 19e7e5b before any fit):
+  - depth groups (ranks ≥ 2 vs cumulative/bands) against a touch-only control;
+  - placebos lagged on the same timeline by 5 min, 1 h, 6 h and 24 h;
+  - refits under a causal eligible-at-t mask.
+
+  Smoke test on 3 days: lagged donors are exact; every E04-valid row is eligible at t; 0.5 % of
+  rows are eligible but not E04-valid.
+- **E12** (`docs/prereg/2026-12-13-forward.md`, committed 4d35e58 before 2026-12-14 exists):
+  - forward confirmation with frozen 10-seed B1/B2n/placebo ensembles trained on 11-13 … 12-10;
+  - the first 28 certified days from 12-14;
+  - F1–F3 verdicts only at day 28.
+
+  2026-12-11 … 12-13 are excluded because they were seen.
