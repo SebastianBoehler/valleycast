@@ -33,7 +33,7 @@ static py::dict replay_book(const std::string& zip, std::vector<double> bands_bp
         ++n;
         ts.push_back(m.ts);
         flags.push_back((int16_t)f);
-        const auto &b = rep.book.bid.lv, &a = rep.book.ask.lv;
+        const auto& b = rep.book.bid; const auto& a = rep.book.ask;
         for (int k = 0; k < kLevels; ++k) {
             lv[0].push_back(k < (int)b.size() ? b[k].px : kNaN);
             lv[1].push_back(k < (int)b.size() ? b[k].sz : kNaN);
@@ -46,8 +46,8 @@ static py::dict replay_book(const std::string& zip, std::vector<double> bands_bp
         for (int j = 0; j < nb; ++j) dep[0].push_back(ok ? tmp[j] : kNaN);
         if (ok) Book::bands(rep.book.ask, mid, frac.data(), nb, tmp.data());
         for (int j = 0; j < nb; ++j) dep[1].push_back(ok ? tmp[j] : kNaN);
-        reach[0].push_back(ok ? 1e4 * (mid - b.back().px) / mid : kNaN);
-        reach[1].push_back(ok ? 1e4 * (a.back().px - mid) / mid : kNaN);
+        reach[0].push_back(ok ? 1e4 * (mid - b.deepest().px) / mid : kNaN);
+        reach[1].push_back(ok ? 1e4 * (a.deepest().px - mid) / mid : kNaN);
         nlev[0].push_back((double)b.size());
         nlev[1].push_back((double)a.size());
     });
@@ -118,15 +118,23 @@ PYBIND11_MODULE(vcengine, mod) {
     mod.def("replay_book", &replay_book, py::arg("zip"),
             py::arg("bands_bps") = std::vector<double>{1, 2, 5, 10, 25, 50, 100}, py::arg("max_messages") = -1);
     mod.def("features", &features, py::arg("zip"), py::arg("trades_gz"), py::arg("origins"));
-    py::class_<DecileModel>(mod, "DecileModel")
-        .def(py::init([](const std::string& dir) { return new DecileModel(dir, feature_names()); }))
-        .def("num_trees", &DecileModel::num_trees)
-        .def("predict_z", [](const DecileModel& m, F64 X) {
-            auto x = X.unchecked<2>();
-            if (x.shape(1) != kNumFeatures) throw std::runtime_error("X must have 66 engine-order columns");
-            py::array_t<double> out({(size_t)x.shape(0), (size_t)9});
-            auto w = out.mutable_unchecked<2>();
-            for (py::ssize_t i = 0; i < x.shape(0); ++i) m.predict_z(x.data(i, 0), w.mutable_data(i, 0));
-            return out;
-        });
+    auto bind = [&](auto cls) {
+        using M = typename decltype(cls)::type;
+        if constexpr (std::is_same_v<M, CompiledDeciles>)
+            cls.def(py::init([](const std::string& dir, int max_trees) { return new M(dir, feature_names(), max_trees); }),
+                    py::arg("dir"), py::arg("max_trees") = 0);
+        else
+            cls.def(py::init([](const std::string& dir) { return new M(dir, feature_names()); }));
+        cls.def("num_trees", &M::num_trees)
+            .def("predict_z", [](const M& m, F64 X) {
+                auto x = X.unchecked<2>();
+                if (x.shape(1) != kNumFeatures) throw std::runtime_error("X must have 66 engine-order columns");
+                py::array_t<double> out({(size_t)x.shape(0), (size_t)9});
+                auto w = out.mutable_unchecked<2>();
+                for (py::ssize_t i = 0; i < x.shape(0); ++i) m.predict_z(x.data(i, 0), w.mutable_data(i, 0));
+                return out;
+            });
+    };
+    bind(py::class_<CompiledDeciles>(mod, "DecileModel", "Compiled 9-decile LightGBM evaluator (production path)"));
+    bind(py::class_<DecileModel>(mod, "ReferenceDecileModel", "Straightforward tree walk, for tests"));
 }

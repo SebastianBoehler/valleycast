@@ -43,15 +43,20 @@ inline double pairwise_sum(const double* a, size_t n) {
     return pairwise_sum(a, n2) + pairwise_sum(a + n2, n - n2);
 }
 
-// One side kept sorted best-first. ob200 keeps <= ~200 levels, so a flat vector with binary
-// search beats a tree: inserts/erases are short memmoves inside one or two cache lines.
+// One side of the book. ob200 keeps <= ~200 levels, so a flat vector with binary search beats a
+// tree. It is stored worst-first (best level at the back), so the frequent inserts and deletes
+// near the touch move only a few elements. Index with s[k] = k-th best level.
 template <bool IsBid>
 struct Side {
-    std::vector<Level> lv;
+    std::vector<Level> lv;  // worst ... best
     uint64_t next_seq = 0;
     Side() { lv.reserve(512); }
 
-    static bool better(double a, double b) { return IsBid ? a > b : a < b; }
+    static bool worse(double a, double b) { return IsBid ? a < b : a > b; }
+    size_t size() const { return lv.size(); }
+    bool empty() const { return lv.empty(); }
+    const Level& operator[](size_t k) const { return lv[lv.size() - 1 - k]; }
+    const Level& deepest() const { return lv.front(); }
 
     void clear() {
         lv.clear();
@@ -60,7 +65,7 @@ struct Side {
 
     void set(double px, double sz) {
         auto it = std::lower_bound(lv.begin(), lv.end(), px,
-                                   [](const Level& l, double p) { return better(l.px, p); });
+                                   [](const Level& l, double p) { return worse(l.px, p); });
         bool found = it != lv.end() && it->px == px;
         if (sz == 0.0) {
             if (found) lv.erase(it);
@@ -77,8 +82,8 @@ struct Book {
     Side<false> ask;
 
     double mid() const {
-        if (bid.lv.empty() || ask.lv.empty()) return kNaN;
-        return 0.5 * (bid.lv[0].px + ask.lv[0].px);
+        if (bid.empty() || ask.empty()) return kNaN;
+        return 0.5 * (bid[0].px + ask[0].px);
     }
 
     // Cumulative resting size within each band (fraction of mid, ascending), same rule as
@@ -93,7 +98,8 @@ struct Book {
         thread_local std::vector<In> in;
         thread_local std::vector<double> buf;
         in.clear();
-        for (const Level& l : s.lv) {
+        for (auto it = s.lv.rbegin(); it != s.lv.rend(); ++it) {  // best first
+            const Level& l = *it;
             double d = IsBid ? (mid - l.px) / mid : (l.px - mid) / mid;
             if (d > frac[nb - 1]) break;  // sorted best-first, so distance only grows
             in.push_back({l.seq, l.sz, d});

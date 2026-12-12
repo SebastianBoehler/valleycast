@@ -22,6 +22,11 @@ inline const char* find(std::string_view s, const char* key) {
     return p == std::string_view::npos ? nullptr : s.data() + p + std::strlen(key);
 }
 
+inline const char* rfind(std::string_view s, const char* key) {
+    auto p = s.rfind(key);
+    return p == std::string_view::npos ? nullptr : s.data() + p + std::strlen(key);
+}
+
 inline int64_t parse_int(const char* p) {
     bool neg = *p == '-';
     if (neg) ++p;
@@ -39,10 +44,10 @@ inline bool parse_msg(std::string_view line, Msg& m) {
     m.snapshot = t[0] == 's';
     m.b = find(line, "\"b\":");
     m.a = find(line, "\"a\":");
-    const char* u = find(line, "\"u\":");
+    const char* u = rfind(line, "\"u\":");  // trailing keys: search from the end
     if (!m.b || !m.a || !u) return false;
     m.u = parse_int(u);
-    const char* c = find(line, "\"cts\":");
+    const char* c = rfind(line, "\"cts\":");
     m.cts = c ? parse_int(c) : m.ts;
     return true;
 }

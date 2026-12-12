@@ -47,7 +47,7 @@ struct Replayer {
         if (have_prev && m.ts - prev_ts > kStallMs) flags |= kStall;
         prev_ts = m.ts;
         have_prev = true;
-        const auto &b = book.bid.lv, &a = book.ask.lv;
+        const auto& b = book.bid; const auto& a = book.ask;
         if (b.empty() || a.empty() || b[0].px >= a[0].px) flags |= kCrossed;
         if ((int)b.size() < kLevels || (int)a.size() < kLevels) flags |= kThin;
         return flags;
@@ -93,7 +93,7 @@ class FeatureEngine {
    public:
     // ---- book side -------------------------------------------------------------------
     void on_book(int64_t ts, int flags, const Book& book) {
-        const auto &b = book.bid.lv, &a = book.ask.lv;
+        const auto& b = book.bid; const auto& a = book.ask;
         Upd r{};
         r.ts = ts;
         for (int k = 0; k < kLevels; ++k) {
