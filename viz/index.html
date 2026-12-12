@@ -31,8 +31,10 @@
   .legend { position: absolute; left: 12px; top: 10px; display: flex; gap: 14px; flex-wrap: wrap;
     color: var(--muted); font-size: 12px; pointer-events: none; }
   .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-  #readout { position: absolute; right: 12px; top: 10px; text-align: right; font-variant-numeric: tabular-nums;
-    color: var(--muted); font-size: 12px; pointer-events: none; white-space: pre; }
+  #panehead { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; gap: 4px 16px; pointer-events: none; color: var(--muted); font-size: 12px; }
+  #panehead .cap { flex: 1 1 260px; max-width: 520px; }
+  #readout { text-align: right; font-variant-numeric: tabular-nums; white-space: pre; margin-left: auto; }
   #readout b { color: var(--text); font-weight: 600; }
   .hint { position: absolute; left: 12px; bottom: 8px; color: var(--muted); font-size: 11px; pointer-events: none; }
   @media (max-width: 640px) { header { padding: 8px 16px; } main { height: auto; grid-template-rows: 320px 300px; } }
@@ -69,8 +71,10 @@
     <div class="hint">drag to orbit · scroll to zoom · observed liquidity only up to the playhead</div>
   </div>
   <div id="pane">
-    <div id="readout"></div>
-    <div class="legend">heat = resting depth (observed) · violet whisker = model's 10–90 % / 30–70 % for mid at t+5 s · red = what happened</div>
+    <div id="panehead">
+      <div class="cap">heat = resting depth (observed) · violet whisker = model's 10–90 % / 30–70 % for mid at t+5 s · red = what happened</div>
+      <div id="readout"></div>
+    </div>
   </div>
 </main>
 
@@ -204,7 +208,9 @@
   function draw2() {
     const r = paneHost.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2);
     cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const w = r.width, h = r.height, padL = 64, padR = 16, padT = 64, padB = 26;
+    const w = r.width, h = r.height, padL = 64, padR = 16, padB = 26;
+    readout(paused ? fc(t) : null);
+    const padT = document.getElementById('panehead').offsetHeight + 18;
     ctx.clearRect(0, 0, w, h);
     const i0 = Math.max(0, t - BACK), i1 = Math.min(T - 1, t + FWD);
     const vis = [];
