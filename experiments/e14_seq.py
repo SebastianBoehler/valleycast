@@ -294,12 +294,14 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
     tr = R["train"]
     fit = tr.filter(pl.col("day").is_in(FIT_DAYS))
     val = tr.filter(pl.col("day").is_in(VAL_DAYS))
-    Xf = fit.select(cols).to_numpy().astype(np.float32)
+    Xf = fit.select(cols).to_numpy().astype(np.float32) if cols else np.zeros((fit.height, 0), np.float32)
     lo, hi = np.nanpercentile(Xf, 0.5, 0), np.nanpercentile(Xf, 99.5, 0)
     clipped = np.clip(Xf, lo, hi)
     mu, sd = np.nanmean(clipped, 0), np.nanstd(clipped, 0) + 1e-6
 
     def tab(df):
+        if not cols:  # raw-book-only arms (DeepLOB): polars select([]) would return zero rows
+            return torch.zeros(df.height, 0, device=dev)
         a = (np.clip(df.select(cols).to_numpy().astype(np.float32), lo, hi) - mu) / sd
         return torch.tensor(np.nan_to_num(a), device=dev)
 
