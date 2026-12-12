@@ -135,3 +135,51 @@ Reading
 - Next: (1) depth features normalised by their own trailing level (changes and imbalances, no
   absolute sizes) so they can't proxy regime; (2) fresh test days; (3) the same placebo for
   every future depth claim, including neural models.
+
+## 2026-12-12 — E04: pre-registered depth replication
+
+Pre-registration: [docs/prereg/2026-12-12-depth-replication.md](prereg/2026-12-12-depth-replication.md)
+(committed in 31869b7 before the replication days were downloaded). Script:
+`experiments/e04_depth_replication.py`; results `results/e04_{r,main}.json` and per-day CSVs.
+Raw variant is primary; calibrated shown in brackets. Skill = pinball reduction, 95 %
+day-block bootstrap CI.
+
+**Replication split R (untouched; train Sep 1–28, calib Sep 29 – Oct 3, test Oct 4–26, 23 days).**
+Calm regime: test 5 s std 1.17 bp, BTC 79–87k; all 23 test days are "calm" under the
+pre-registered rule.
+
+| test | skill | 95 % CI | days better | verdict |
+|---|---|---|---|---|
+| H0: B1 vs B0v | +6.25 % (+5.96 %) | [+6.00, +6.56] % | 23/23 | **pass** |
+| H1a: B2n vs B1 | +0.146 % (+0.123 %) | [+0.100, +0.185] % | 21/23 | |
+| H1b: B2n vs B2n placebo | +0.253 % (+0.298 %) | [+0.221, +0.285] % | 23/23 | **H1 pass**, not material (< 1 %) |
+| H2: B2 vs B2 placebo (calm) | +0.097 % (+0.109 %) | [+0.065, +0.129] % | 21/23 | **pass** |
+| expl: B2 vs B1 | +0.054 % | [+0.012, +0.092] % | 18/23 | |
+| expl: B2n placebo vs B1 | −0.108 % | [−0.134, −0.081] % | 2/23 | placebo features hurt |
+
+**Original split (exploratory — data already seen; crash regime: test 5 s std 4.58 bp, BTC 41–61k).**
+
+| test | skill | 95 % CI | days better |
+|---|---|---|---|
+| H0: B1 vs B0v | +2.69 % (+2.18 %) | [+2.27, +3.39] % | 12/12 |
+| H1a: B2n vs B1 | +0.003 % (−0.012 %) | [−0.03, +0.04] % | 7/12 |
+| H1b: B2n vs B2n placebo | −0.014 % | [−0.08, +0.08] % | 6/12 |
+| H2: B2 vs B2 placebo (8 calm days) | +0.071 % (+0.058 %) | [+0.013, +0.154] % | 6/8 |
+
+Reading
+- **H0 replicates strongly**: top-of-book GBDT beats the vol-scaled random walk on every day of
+  both periods (+6.3 % in the calm Sep–Oct period, +2.7 % in the Nov–Dec crash period).
+- **H1 passes on the untouched replication**: scale-free depth (imbalances through levels 2–10,
+  normalised multi-level OFI, relative near-touch depth changes) beats top-of-book by +0.15 %
+  on 21/23 days and beats its own placebo on 23/23 days. **H2 also passes**: the calm-day effect
+  of the original E02 depth set replicates (+0.10 % over placebo, 21/23 days).
+- **Regime-dependent**: in the Nov–Dec crash period the scale-free set adds nothing (+0.00 %),
+  and the original set's gain is not separable from its placebo. Depth information helps in
+  calm markets and is swamped when volatility is 4× higher.
+- **Size**: statistically robust, economically tiny: about 0.1–0.15 % of pinball loss,
+  ~7–10× below the pre-registered "material" 1 % tier. Placebo models score *worse* than B1 in
+  the calm period (−0.11 %), so B2n vs its placebo (+0.25 %) overstates the effect; quote the
+  B2n vs B1 number.
+- Forward day 2026-12-11: trades archive not yet published (404); not scored.
+- Plan consequence (per pre-registration): depth features move into the neural phase with the
+  placebo kept as a gate, and the headline is regime-conditional, not universal.

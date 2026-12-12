@@ -72,10 +72,11 @@ def _prepare_one(data: Path, symbol: str, day: date, levels: int) -> str:
 def _prepare(args) -> None:
     from concurrent.futures import ProcessPoolExecutor
 
-    from .splits import ALL
+    from . import splits
 
+    days = {"main": splits.ALL, "r": splits.ALL_R, "forward": splits.FORWARD}[args.set]
     with ProcessPoolExecutor(args.workers) as pool:
-        futs = [pool.submit(_prepare_one, args.data, args.symbol, d, args.levels) for d in ALL]
+        futs = [pool.submit(_prepare_one, args.data, args.symbol, d, args.levels) for d in days]
         for f in futs:
             print(f.result(), flush=True)
 
@@ -101,6 +102,7 @@ def main() -> None:
     p.add_argument("--symbol", default="BTCUSDT")
     p.add_argument("--levels", type=int, default=10)
     p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--set", choices=["main", "r", "forward"], default="main", help="which split's days")
     p.set_defaults(func=_prepare)
 
     args = parser.parse_args()
