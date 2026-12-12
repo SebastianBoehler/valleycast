@@ -354,3 +354,39 @@ models. Each delay has a placebo: the previous day's perp stream, shifted +24 h.
 - B2nP vs B2n: +0.048 % [−0.053, +0.153]. The perp adds nothing reliable after spot depth.
 - B1P-p vs B1: −0.069 %. The placebo slightly hurts, consistent with the shift explanation.
 - E09 (symmetric spot↔perp) tests whether the D = 0 effect is one-way or shared.
+
+## 2026-12-12 · E09 — symmetric spot ↔ perp information flow (split R; prereg `2026-12-12-leadlag.md` + amendment 1)
+`experiments/e09_leadlag.py --split r` → `results/e09_r.json`.
+- Rows: 346 888 test origins, common to both directions and all 30 models. Both feeds are clean,
+  and so are both placebo feeds.
+- Own-market model: the compact 16-feature family O. Spot own vs B0v is +5.76 %; perp own vs
+  B0v is +4.67 %.
+- G = cross@D vs own; Gp = cross@D vs placebo@D; A = G_S − G_P (paired day bootstrap).
+
+| D | G_S perp→spot | Gp_S | G_P spot→perp | Gp_P | A(D) |
+|---|---|---|---|---|---|
+| 0 ms | +0.711 % [+0.575, +0.859] 23/23 | +0.697 % | +0.102 % [+0.072, +0.131] 21/23 | +0.138 % | +0.609 % [+0.458, +0.771] |
+| 50 ms | +0.420 % | +0.388 % | +0.079 % | +0.110 % | +0.341 % [+0.178, +0.507] |
+| 100 ms | +0.345 % | +0.268 % | +0.063 % | +0.082 % | +0.282 % [+0.145, +0.428] |
+| **250 ms** | **+0.198 %** [+0.079, +0.334] 19/23 | **+0.121 %** [+0.006, +0.256] 18/23 | **+0.058 %** [+0.031, +0.085] 19/23 | +0.087 % | **+0.140 %** [+0.004, +0.293] |
+| 500 ms | +0.188 % | +0.158 % | +0.041 % | +0.083 % | +0.147 % [+0.032, +0.280] |
+| 1000 ms | +0.162 % | +0.077 % [−0.027, +0.199] | +0.045 % | +0.073 % | +0.117 % [−0.002, +0.256] |
+| 2000 ms | +0.099 % | +0.043 % | +0.037 % | +0.061 % | +0.062 % [−0.042, +0.183] |
+
+- **Registered verdicts:** L1 (perp→spot at 250 ms) holds. L2 (spot→perp at 250 ms) holds.
+  L3 (asymmetry at 250 ms) holds, but its lower bound is barely above zero (+0.004 %). Both
+  comparisons pass up to 500 ms for spot as the target, and up to 2000 ms for perp as the target.
+- **Shape:**
+  - Perp→spot information is large at D = 0 (+0.7 %). It halves by 50–100 ms and is about
+    +0.1–0.2 % from 250 ms to 1 s.
+  - Spot→perp is small (≤ 0.1 %) but persists and beats its placebo out to 2 s.
+  - Information flows both ways and is mostly perp→spot. Most of it sits inside the first
+    ~100 ms, where exchange stamps cannot separate leadership from publication timing.
+- **Reconciliation with E07 (important caveat).** Against the *full* top-of-book spot model B1
+  (32 features, +6.28 % vs B0v), the perp adds nothing at D ≥ 250 ms (E07: −0.09 %, and −0.04 %
+  vs placebo). E09's own model is weaker (+5.76 %). Part of what the perp "adds" at ≥ 250 ms in
+  E09 is therefore spot information that B1 already contains, which GPT-6.3 warned about.
+  Defensible statement: **beyond a strong own-market baseline, cross-market information at 5 s is
+  confined to delays at or below ~100 ms. A weaker baseline makes the perp look like it leads
+  for up to ~0.5 s.** The size of an apparent lead depends on the strength of the own-market
+  baseline; that is a methodological finding in itself.
