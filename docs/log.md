@@ -390,3 +390,37 @@ models. Each delay has a placebo: the previous day's perp stream, shifted +24 h.
   confined to delays at or below ~100 ms. A weaker baseline makes the perp look like it leads
   for up to ~0.5 s.** The size of an apparent lead depends on the strength of the own-market
   baseline; that is a methodological finding in itself.
+
+## 2026-12-12 · E10 — cross-symbol pooling, universality and depth by tick size (split R; prereg `2026-12-12-cross-symbol.md`)
+`experiments/e10_cross_symbol.py` → `results/e10_cross_symbol.json`. Five Bybit spot pairs, books
+replayed with the C++ engine, trade-aware stall rule (bad = reset | gap | >1 s book silence with a
+trade inside). One seed per model; 23 shared test days; day bootstrap paired across symbols.
+
+| Symbol | Tick | Valid train/test | y = 0 (test) | B1 vs B0v | B2n vs B1 | B2n vs B2n-p | B1_pool vs B1 | B2n_pool vs B1_pool | B1_loso vs B0v (ratio) |
+|---|---|---|---|---|---|---|---|---|---|
+| BTC | 0.012 bp | 0.99 / 0.995 | 0.51 | +6.41 % | +0.217 % [+0.182, +0.250] 22/23 | +0.182 % | **+0.154 %** [+0.096, +0.215] | +0.143 % | +5.86 % (0.91) |
+| ETH | 0.041 bp | 0.98 / 0.98 | 0.36 | +4.51 % | +0.109 % [+0.074, +0.146] 21/23 | +0.157 % | +0.034 % [−0.004, +0.080] | +0.139 % | +4.41 % (0.98) |
+| SOL | 0.94 bp | 0.68 / 0.84 | 0.43 | +4.49 % | +0.150 % [+0.100, +0.201] 19/23 | +0.177 % | −0.150 % | +0.160 % | +3.42 % (0.76) |
+| DOGE | 1.22 bp | 0.86 / 0.87 | 0.37 | +2.62 % | +0.214 % [+0.169, +0.261] 23/23 | +0.242 % | −0.091 % | +0.163 % | +1.69 % (0.64) |
+| ADA | 4.38 bp | 0.91 / 0.88 | 0.63 | +6.61 % | **−0.185 %** [−0.230, −0.141] 1/23 | −0.094 % | −0.314 % | +0.002 % [−0.106, +0.097] | +2.86 % (0.43) |
+
+- **U1 (pooling helps): does not hold.** Mean skill of B1_pool vs B1_s is −0.073 %
+  [−0.102, −0.044]. Pooling helps BTC (+0.15 %, and B2n_pool beats B2n by +0.08 %), is neutral
+  for ETH and hurts SOL, DOGE and ADA. Pooled models carry no symbol id (pre-registered).
+- **U2 (universality): does not hold.** Mean ratio of LOSO to own skill is 0.75 [0.73, 0.76].
+  Transfer works among the small-tick pairs (BTC 0.91, ETH 0.98) and falls with tick size (SOL
+  0.76, DOGE 0.64, ADA 0.43). Every LOSO model still beats B0v on 23/23 days for every symbol.
+- **T1 (depth by tick, descriptive):** placebo-controlled depth value is positive on all four
+  pairs with tick ≤ 1.2 bp (+0.16 to +0.24 % vs placebo; 20–23/23 days) and negative on ADA
+  (4.4 bp). On ADA the placebo itself also loses to B1 (−0.091 %), so adding 34 depth columns
+  hurts even without real depth information: the per-symbol ADA fit overfits them. In the pooled
+  model ADA's depth effect is neutral (+0.002 %), and depth helps the other four pairs by
+  +0.14 to +0.16 %. Five symbols are descriptive; we do not fit a tick law.
+- **Validity caveat:** SOL has many > 1 s book silences with trades inside (daily valid shares
+  40–86 %, lowest 2026-09-26/27), so its train set is 32 % smaller. Results on SOL use only the
+  clean rows.
+- **Reading:** the depth result from E04/E08 is not a BTC artefact: it replicates with placebo
+  control on ETH, SOL and DOGE. It stops at the largest relative tick tried. A model trained on
+  other pairs transfers well only between pairs with similar tick regimes, and naive pooling
+  without a symbol or tick identifier hurts the large-tick pairs. Extension (not pre-registered,
+  would need its own prereg): pooled model with log relative tick as a feature.
