@@ -1,409 +1,87 @@
 <!doctype html>
 <html lang="en">
-<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Order-book valley</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #0b0e12; --bg2: #0e1217; --panel: #12161c; --line: #222932; --line2: #2c3440;
-    --text: #e7eaee; --muted: #8a94a3; --faint: #5c6673;
-    --bid: #2bb3a2; --ask: #e39338; --mid: #f4f6fa; --fan: #a78bfa; --real: #ff4d6d; --ok: #3ddc97;
-    --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
-  body { display: flex; flex-direction: column; font: 13px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 12px 16px;
-    background: var(--panel); border-bottom: 1px solid var(--line); }
-  .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .005em; }
-  .brand .meta { color: var(--muted); font-size: 12px; margin-top: 1px; }
-  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .grow { flex: 1 1 auto; }
-  button, select { height: 30px; background: #181d24; color: var(--text); border: 1px solid var(--line2); border-radius: 6px;
-    padding: 0 12px; font: 500 12.5px var(--sans); cursor: pointer; transition: border-color .12s, background .12s; }
-  button:hover:not(:disabled), select:hover { border-color: #3b4552; background: #1c222a; }
-  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--fan); outline-offset: 1px; }
-  button:disabled { opacity: .4; cursor: default; }
-  #play { min-width: 84px; }
-  #reveal { border-color: color-mix(in srgb, var(--real) 55%, var(--line2)); }
-  .seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 6px; overflow: hidden; }
-  .seg button { border: 0; border-radius: 0; height: 28px; padding: 0 10px; background: #151a20; color: var(--muted);
-    font-family: var(--mono); font-size: 12px; }
-  .seg button + button { border-left: 1px solid var(--line2); }
-  .seg button[aria-pressed=true] { background: #232a33; color: var(--text); }
-  .scrub { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 200px; max-width: 520px; }
-  input[type=range] { flex: 1; accent-color: var(--fan); height: 30px; margin: 0; }
-  .clock { font: 500 12.5px var(--mono); color: var(--text); font-variant-numeric: tabular-nums; min-width: 92px; }
-  label.lab { color: var(--muted); font-size: 12px; }
-  main { position: relative; flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: minmax(280px, 1.45fr) minmax(240px, 1fr); }
-  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-  #p3 { position: relative; border-bottom: 1px solid var(--line); cursor: grab; touch-action: none; overflow: hidden; }
-  #p3:active { cursor: grabbing; }
-  #p2 { position: relative; display: flex; flex-direction: column; min-height: 0; }
-  .legend { position: absolute; left: 16px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; max-width: calc(100% - 32px);
-    color: var(--muted); font-size: 12px; pointer-events: none; }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .ramp { width: 26px; height: 8px; border-radius: 2px; }
-  .ramp.bid { background: linear-gradient(90deg, #12575a, #2bb3a2, #94e5d6); }
-  .ramp.ask { background: linear-gradient(90deg, #7a4515, #e39338, #ffd699); }
-  .stroke { width: 18px; height: 0; border-top: 2px solid; }
-  .stroke.mid { border-color: var(--mid); }
-  .stroke.fan { border-color: var(--fan); border-top-style: dashed; }
-  .stroke.real { border-color: var(--real); }
-  .hint { position: absolute; right: 16px; bottom: 10px; color: var(--faint); font-size: 11px; pointer-events: none; text-align: right; }
-  #labels3 { position: absolute; inset: 0; pointer-events: none; }
-  .legend span { text-shadow: 0 0 4px var(--bg), 0 0 8px var(--bg); }
-  .l3 { position: absolute; left: 0; top: 0; font: 500 10.5px var(--mono); color: #9aa3b0; white-space: nowrap;
-    font-variant-numeric: tabular-nums; will-change: transform; text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); }
-  .l3.t { color: #7c8694; }
-  .l3.now { color: var(--text); }
-  .l3.fan { color: var(--fan); }
-  .p2head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 20px;
-    padding: 10px 16px 4px; font-size: 12px; color: var(--muted); }
-  .p2head .cap { flex: 1 1 280px; max-width: 560px; }
-  .p2head .cap b { color: var(--text); font-weight: 500; }
-  #readout { font: 12px/1.55 var(--mono); text-align: right; white-space: pre; font-variant-numeric: tabular-nums; margin-left: auto; }
-  #readout b { color: var(--text); font-weight: 500; }
-  #readout .fan { color: var(--fan); }
-  .plot { position: relative; flex: 1 1 auto; min-height: 0; }
-  #ov { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #err { position: absolute; inset: 0; display: none; place-items: center; color: var(--muted); text-align: center; padding: 24px; }
-  @media (max-width: 720px) {
-    header { gap: 8px 14px; padding: 10px 16px; }
-    .scrub { max-width: none; }
-    main { flex: none; grid-template-rows: 380px 420px; }
-    .legend { font-size: 11px; gap: 4px 12px; }
-    .hint { display: none; }
-    #readout { text-align: left; margin-left: 0; white-space: pre-wrap; font-size: 11.5px; }
-    .p2head .cap { font-size: 11.5px; }
-  }
-</style>
+<title>Valleycast</title>
+<link rel="stylesheet" href="viewer.css">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-</head>
-<body>
 <header>
-  <div class="brand">
-    <h1>Order-book valley</h1>
-    <div class="meta" id="meta">loading…</div>
-  </div>
-  <div class="group grow">
-    <button id="play" title="Play / pause (Space)">▶ Play</button>
-    <div class="seg" id="speed" role="group" aria-label="Playback speed">
-      <button data-v="1" aria-pressed="false">1×</button><button data-v="4" aria-pressed="true">4×</button><button data-v="16" aria-pressed="false">16×</button>
-    </div>
-    <div class="scrub">
-      <input id="scrub" type="range" min="0" max="1" step="any" value="0" aria-label="Time">
-      <span class="clock" id="clock">--:--:--.-</span>
-    </div>
-    <button id="reveal" disabled title="Reveal what happened (R)">Reveal t+5 s</button>
-  </div>
-  <div class="group">
-    <label class="lab" for="model">Forecast</label>
-    <select id="model"></select>
-    <select id="segment" aria-label="Segment"></select>
-  </div>
+  <b id="pair"></b><strong id="mid"></strong><small id="spread"></small>
+  <label id="timestamp"><time id="clock"></time><select id="segment" aria-label="Segment"></select></label>
 </header>
 <main id="main">
   <canvas id="gl"></canvas>
-  <section id="p3" aria-label="3-D order-book valley">
-    <div id="labels3"></div>
-    <div class="legend">
-      <span><i class="ramp bid"></i>bid depth, cumulative BTC</span>
-      <span><i class="ramp ask"></i>ask depth</span>
-      <span><i class="stroke mid"></i>mid</span>
-      <span><i class="stroke fan"></i>forecast, t+5 s (model belief)</span>
-      <span><i class="stroke real"></i>realised</span>
-    </div>
-    <div class="hint">drag to orbit · right-drag to pan · scroll to zoom · Space play/pause · R reveal · ←/→ step 1 s</div>
+  <div id="p3" aria-label="Cumulative bid and ask depth in BTC"><div id="labels3"></div></div>
+  <section>
+    <nav aria-label="Forecast model">
+      <button id="B1" disabled>B1 Top of book</button>
+      <button id="B2" disabled>B2 Deeper book</button>
+      <label id="models">Models<span aria-hidden="true" class="arrow"></span><span id="selected"></span><select id="model" aria-label="Models"></select></label>
+    </nav>
+    <aside id="values" hidden>
+      <code><em>Median</em><span id="median"></span></code>
+      <code><em>80%</em><span id="interval"></span></code>
+    </aside>
+    <small id="missing" hidden>Forecast unavailable</small>
   </section>
-  <section id="p2" aria-label="2-D depth heatmap">
-    <div class="p2head">
-      <div class="cap"><b>Depth heatmap</b>: observed cumulative depth from the touch, bright ticks = exact top-10 levels. Paused, the violet whisker is the model's 10–90 % and 30–70 % range for mid at t+5 s; intermediate times are not forecast. Red = what happened.</div>
-      <div id="readout"></div>
-    </div>
-    <div class="plot" id="plot"><canvas id="ov"></canvas></div>
-  </section>
-  <div id="err"></div>
+  <div id="plot"><canvas id="ov" aria-label="Mid-price history and five-second forecast deciles"></canvas></div>
 </main>
-
+<footer>
+  <button id="play">Play</button>
+  <select id="speed" aria-label="Playback speed">
+    <option value="1">1×</option><option value="4" selected>4×</option><option value="16">16×</option>
+  </select>
+  <input id="scrub" type="range" min="0" max="1" step="1" value="0" aria-label="Time in seconds">
+  <button id="reveal" disabled>Reveal</button><output id="result" hidden></output>
+</footer>
+<div id="err" role="alert" hidden></div>
 <script>
-  // Segment files written by experiments/export_valley.py (viz/data/<name>.js; gitignored).
   window.VALLEY_FILES = ['2026-12-08'];
 </script>
+<!-- Classic local scripts keep the viewer usable from file://. -->
+<script src="book.js"></script>
+<script src="shaders.js"></script>
+<script src="chart.js"></script>
+<script src="playback.js"></script>
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from "three";
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
-
-// ---------------------------------------------------------------- constants
-const WIN = 90;           // s of history in the 3-D view
-const HALF_BP = 22;       // 3-D price half-window around the (smoothed) centre of the visible mid range
-const NC = 440;           // price columns in the 3-D mesh
-const WX = 12;            // world width of the 3-D price window
-const KZ = 22 / WIN;      // world units per second along time
-const HGT = 2.5;          // world height of typical depth at the window edge
-const KLOG = 3;           // height = HGT * log(1 + KLOG d/dRef) / log(1 + KLOG): compresses towering walls
-const BACK = 45, FWD = 9; // 2-D time window around the playhead (s)
-const FPR = 64, TPF = 18; // book texture: frames per texture row, texels per frame
-const PAD = { l: 10, r: 66, t: 6, b: 24 }; // 2-D plot margins (CSS px)
-
-const $ = id => document.getElementById(id);
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const C = { bg: css('--bg'), bg2: css('--bg2'), line: css('--line'), muted: css('--muted'), faint: css('--faint'), text: css('--text'),
-  bid: css('--bid'), ask: css('--ask'), mid: css('--mid'), fan: css('--fan'), real: css('--real'), ok: css('--ok'),
-  mono: css('--mono') };
-
-// ---------------------------------------------------------------- data loading
-function loadScript(src) {
-  return new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = res; document.head.append(s); });
-}
-async function inflate(b64) {
-  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-// Decode format-2 book frames into an RGBA float texture: per frame 17 knot texels
-// (bidP, bidCum, askP, askCum) + 1 header texel (mid, bid0, ask0, 0); prices relative to price_base.
-async function decodeBook(S) {
-  const B = S.book, N = S.n_frames, K = B.knots;
-  const bytes = await inflate(B.data);
-  const u = new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
-  for (let c = 0; c < 4 * K; c++) { let a = 0; const o = c * N; for (let i = 0; i < N; i++) { a = (a + u[o + i]) & 0xffff; u[o + i] = a; } }
-  const tick = B.price_tick, c0 = B.cum_c0, L = B.cum_log_range / 65535;
-  const rows = Math.ceil(N / FPR), W = FPR * TPF, tex = new Float32Array(W * rows * 4);
-  const mid = new Float64Array(N), bid = new Float64Array(N), ask = new Float64Array(N);
-  for (let f = 0; f < N; f++) {
-    const base = ((f / FPR | 0) * W + (f % FPR) * TPF) * 4;
-    for (let k = 0; k < K; k++) {
-      const o = base + k * 4;
-      tex[o] = u[k * N + f] * tick;                                  // bid price
-      tex[o + 2] = u[(K + k) * N + f] * tick;                        // ask price
-      tex[o + 1] = c0 * Math.expm1(u[(2 * K + k) * N + f] * L);      // bid cum
-      tex[o + 3] = c0 * Math.expm1(u[(3 * K + k) * N + f] * L);      // ask cum
-    }
-    bid[f] = tex[base]; ask[f] = tex[base + 2]; mid[f] = (bid[f] + ask[f]) / 2;
-    const h = base + 17 * 4; tex[h] = mid[f]; tex[h + 1] = bid[f]; tex[h + 2] = ask[f];
-  }
-  const t = new THREE.DataTexture(tex, W, rows, THREE.RGBAFormat, THREE.FloatType);
-  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
-  return { tex, texture: t, mid, bid, ask, N, W };
-}
-// CPU twin of the GLSL depth function (used for normalisation only): cumulative depth at relative price p.
-function depthCPU(BK, f, p) {
-  const base = ((f / FPR | 0) * BK.W + (f % FPR) * TPF) * 4, T = BK.tex;
-  if (p >= BK.ask[f]) {
-    let pp = BK.ask[f], pc = 0;
-    for (let k = 0; k < 17; k++) { const P = T[base + k * 4 + 2], Cc = T[base + k * 4 + 3]; if (p < P) return pc + (Cc - pc) * (p - pp) / Math.max(P - pp, 1e-4); pp = P; pc = Cc; }
-    return pc;
-  }
-  if (p <= BK.bid[f]) {
-    let pp = BK.bid[f], pc = 0;
-    for (let k = 0; k < 17; k++) { const P = T[base + k * 4], Cc = T[base + k * 4 + 1]; if (p > P) return pc + (Cc - pc) * (pp - p) / Math.max(pp - P, 1e-4); pp = P; pc = Cc; }
-    return pc;
-  }
-  return 0;
-}
-// Median cumulative depth at distance δ (USD) beyond the touch, both sides pooled: sets colour/height scales.
-function depthProfile(BK) {
-  const prof = new Float32Array(401), vals = [];
-  for (let dd = 0; dd <= 400; dd++) {
-    vals.length = 0;
-    for (let f = 0; f < BK.N; f += 25) { vals.push(depthCPU(BK, f, BK.ask[f] + dd * 0.5), depthCPU(BK, f, BK.bid[f] - dd * 0.5)); }
-    vals.sort((a, b) => a - b); prof[dd] = vals[vals.length >> 1];
-  }
-  return d => prof[Math.max(0, Math.min(400, Math.round(d / 0.5)))] || 1e-3;
-}
-
-// ---------------------------------------------------------------- GLSL
-const GLSL_BOOK = /* glsl */`
-  uniform highp sampler2D uBook;
-  uniform int uNF;
-  vec4 bk(int f, int k) { f = clamp(f, 0, uNF - 1); return texelFetch(uBook, ivec2((f % ${FPR}) * ${TPF} + k, f / ${FPR}), 0); }
-  // signed cumulative depth at relative price p: + ask side, - bid side, 0 inside the spread
-  float depthF(int f, float p) {
-    vec4 h = bk(f, 17);
-    if (p >= h.z) {
-      float pp = h.z, pc = 0.0;
-      for (int k = 0; k < 17; k++) { vec4 t = bk(f, k); if (p < t.z) return mix(pc, t.w, (p - pp) / max(t.z - pp, 1e-4)); pp = t.z; pc = t.w; }
-      return pc;
-    }
-    if (p <= h.y) {
-      float pp = h.y, pc = 0.0;
-      for (int k = 0; k < 17; k++) { vec4 t = bk(f, k); if (p > t.x) return -mix(pc, t.y, (pp - p) / max(pp - t.x, 1e-4)); pp = t.x; pc = t.y; }
-      return -pc;
-    }
-    return 0.0;
-  }
-`;
-const GLSL_RAMP = /* glsl */`
-  vec3 ramp4(vec3 a, vec3 b, vec3 c, vec3 d, float x) {
-    x = clamp(x, 0.0, 1.0);
-    return x < 0.3 ? mix(a, b, x / 0.3) : x < 0.68 ? mix(b, c, (x - 0.3) / 0.38) : mix(c, d, (x - 0.68) / 0.32);
-  }
-  vec3 rampBid(float x) { return ramp4(vec3(.059,.137,.149), vec3(.071,.341,.353), vec3(.169,.702,.635), vec3(.58,.90,.84), x); }
-  vec3 rampAsk(float x) { return ramp4(vec3(.165,.110,.063), vec3(.478,.271,.082), vec3(.890,.576,.220), vec3(1.0,.84,.60), x); }
-  float aaLine(float v, float w) { float fw = max(fwidth(v), 1e-5); return 1.0 - smoothstep(0.0, w, abs(fract(v - 0.5) - 0.5) / fw); }
-`;
-
-const surfVert = /* glsl */`
-  precision highp float; precision highp int;
-  ${GLSL_BOOK}
-  uniform int uF0, uNR;
-  uniform float uDt, uTShow, uP0, uPStep, uKX, uKZ, uPC, uHgt, uDRef, uK;
-  out vec3 vW; out vec3 vN; out float vD; out float vT; out float vP; out float vEdge;
-  float hOf(float d) { return uHgt * log(1.0 + uK * abs(d) / uDRef) / log(1.0 + uK); }
-  void main() {
-    int j = int(position.x + 0.5), i = int(position.y + 0.5);
-    int fShow = int(floor(uTShow / uDt + 1e-3));
-    int fr = uF0 + i;
-    int f = clamp(fr, 0, fShow);
-    float t = clamp(float(fr) * uDt, 0.0, uTShow);
-    float p = uP0 + float(j) * uPStep;
-    float d = depthF(f, p);
-    float h = hOf(d);
-    float hl = hOf(depthF(f, p - uPStep)), hr = hOf(depthF(f, p + uPStep));
-    int fb = clamp(f - 2, 0, fShow), ff = clamp(f + 2, 0, fShow);   // ±200 ms: calmer shading, geometry stays exact
-    float hb = hOf(depthF(fb, p)), hf = hOf(depthF(ff, p));
-    float dx = 2.0 * uPStep * uKX, dz = max(float(ff - fb), 1.0) * uDt * uKZ;
-    vN = normalize(vec3(-(hr - hl) / dx, 1.0, -(hf - hb) / dz));
-    vW = vec3((p - uPC) * uKX, h, t * uKZ);
-    vD = d; vT = t; vP = p;
-    float u = float(j) / ${NC - 1}.0;
-    vEdge = smoothstep(0.0, 0.07, u) * smoothstep(0.0, 0.07, 1.0 - u) * smoothstep(0.0, 0.14, float(i) / float(uNR));
-    gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
-  }
-`;
-const surfFrag = /* glsl */`
-  precision highp float; precision highp int;
-  ${GLSL_BOOK}
-  ${GLSL_RAMP}
-  uniform float uDt, uDRef, uNow, uPauseT, uReveal, uFog, uContour;
-  uniform vec3 uCam, uBg;
-  in vec3 vW; in vec3 vN; in float vD; in float vT; in float vP; in float vEdge;
-  void main() {
-    vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
-    float x = log(1.0 + 3.0 * abs(vD) / uDRef) / log(1.0 + 3.0 * 2.6);
-    vec3 base = vD > 1e-5 ? rampAsk(x) : vD < -1e-5 ? rampBid(x) : vec3(.086,.106,.133);
-    vec3 L = normalize(vec3(-0.5, 0.9, 0.55)), V = normalize(uCam - vW);
-    float dif = max(dot(N, L), 0.0), hemi = 0.5 + 0.5 * N.y;
-    vec3 col = base * (0.22 + 0.28 * hemi + 0.72 * dif);
-    col += vec3(1.0, 0.97, 0.92) * pow(max(dot(N, normalize(L + V)), 0.0), 60.0) * 0.07;
-    col += base * pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.12;                 // rim
-    // iso-depth contours and 10 s time ribs: read values off the walls like a topographic map
-    float cv = abs(vD) / uContour;
-    col *= 1.0 - 0.16 * aaLine(cv, 1.0) * step(0.5, cv);
-    col = mix(col, col * 1.4 + 0.03, 0.5 * aaLine(vT / 10.0, 1.0));
-    // the playhead slice
-    float nl = 1.0 - smoothstep(0.6, 1.8, abs(vT - uNow) / max(fwidth(vT), 1e-5));
-    col = mix(col, vec3(.95, .96, 1.0), nl * 0.55);
-    float dist = length(uCam - vW);
-    col = mix(col, uBg, 1.0 - exp(-pow(dist * uFog, 2.0)));
-    gl_FragColor = vec4(mix(uBg, col, vEdge), 1.0);
-  }
-`;
-const floorVert = /* glsl */`
-  out vec3 vW;
-  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }
-`;
-const floorFrag = /* glsl */`
-  precision highp float;
-  ${GLSL_RAMP}
-  uniform float uKX, uKZ, uPC, uGridP, uGridOff, uNow, uFog, uX0, uX1, uZ0, uZ1;
-  uniform vec3 uCam, uBg;
-  in vec3 vW;
-  void main() {
-    float p = vW.x / uKX + uPC, t = vW.z / uKZ;
-    vec3 col = vec3(.067,.082,.102);
-    if (t > uNow) col = vec3(.075,.074,.106);                                  // future: not observed
-    float g = max(aaLine((p + uGridOff) / uGridP, 1.0) * 0.55, aaLine(t / 10.0, 1.0) * 0.4);
-    col = mix(col, vec3(.20,.23,.28), g);
-    float nl = 1.0 - smoothstep(0.8, 2.0, abs(t - uNow) / max(fwidth(t), 1e-5));
-    col = mix(col, vec3(.6,.63,.7), nl * 0.6);
-    float e = smoothstep(uX0, uX0 + 1.2, vW.x) * smoothstep(uX1, uX1 - 1.2, vW.x) * smoothstep(uZ0, uZ0 + 3.0, vW.z) * smoothstep(uZ1, uZ1 - 1.2, vW.z);
-    float dist = length(uCam - vW);
-    col = mix(col, uBg, 1.0 - exp(-pow(dist * uFog, 2.0)));
-    gl_FragColor = vec4(mix(uBg, col, e), 1.0);
-  }
-`;
-const heatVert = /* glsl */`
-  out vec2 vUv;
-  void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }
-`;
-const heatFrag = /* glsl */`
-  precision highp float; precision highp int;
-  ${GLSL_BOOK}
-  ${GLSL_RAMP}
-  uniform float uTL, uTR, uPB, uPT, uShow, uDt, uDRef, uPxP, uLevRef;
-  in vec2 vUv;
-  void main() {
-    float t = mix(uTL, uTR, vUv.x), p = mix(uPB, uPT, vUv.y);
-    if (t < 0.0) { gl_FragColor = vec4(.043,.055,.071,1.0); return; }
-    if (t > uShow) {                                                             // future: subtle hatching, no data
-      float hatch = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 9.0));
-      gl_FragColor = vec4(mix(vec3(.051,.059,.078), vec3(.063,.067,.094), hatch), 1.0); return;
-    }
-    int f = int(floor(t / uDt + 1e-4));
-    float d = depthF(f, p);
-    float x = log(1.0 + 3.0 * abs(d) / uDRef) / log(1.0 + 3.0 * 3.0);
-    vec3 col = d > 0.0 ? rampAsk(x) : d < 0.0 ? rampBid(x) : vec3(.075,.09,.11);
-    // exact top-10 levels: thin bright ticks whose strength follows the size resting there
-    vec4 h = bk(f, 17);
-    bool ask = p >= h.z;
-    if (ask || p <= h.y) {
-      float prevC = 0.0, glow = 0.0;
-      for (int k = 0; k < 10; k++) {
-        vec4 q = bk(f, k);
-        float lp = ask ? q.z : q.x, lc = ask ? q.w : q.y;
-        float w = 1.0 - smoothstep(0.35, 1.25, abs(p - lp) / uPxP);
-        glow = max(glow, w * clamp((lc - prevC) / uLevRef, 0.0, 1.0));
-        prevC = lc;
-      }
-      col = mix(col, ask ? vec3(1.0,.93,.80) : vec3(.86,1.0,.97), glow * 0.75);
-    }
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
 // ---------------------------------------------------------------- renderer & scenes
-const main = $('main'), p3 = $('p3'), plot = $('plot'), ov = $('ov'), octx = ov.getContext('2d');
+const main = $('main'), p3 = $('p3'), plot = $('plot');
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.autoClear = false;
-const bgCol = new THREE.Color(C.bg), bg2Col = new THREE.Color(C.bg2);
+const bgCol = new THREE.Color(C.bg);
 
 const scene3 = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
 const controls = new OrbitControls(camera, p3);
-controls.enableDamping = true; controls.dampingFactor = 0.09; controls.rotateSpeed = 0.7; controls.zoomSpeed = 0.8;
+controls.enableDamping = !reduced.matches; controls.dampingFactor = 0.09; controls.rotateSpeed = 0.7; controls.zoomSpeed = 0.8;
 controls.minDistance = 6; controls.maxDistance = 70; controls.maxPolarAngle = 1.5; controls.minPolarAngle = 0.12;
 
 const scene2 = new THREE.Scene(), cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-let S, BK, T, dt, model, profile, dRef3, KX, HALF, PSTEP, PC, NR;
-let surf, floor, heat, fanLines = [], realDot;
-const U3 = {}, UF = {}, UH = {};
+let dRef3, KX, HALF, PSTEP, PC, NR;
+let surf, floor, heat;
+const U3 = {}, UF = {};
 
 function build() {
   [surf, floor].forEach(o => o && (scene3.remove(o), o.geometry.dispose(), o.material.dispose()));
-  if (heat) { scene2.remove(heat); heat.material.dispose(); }
+  if (heat) { scene2.remove(heat); heat.geometry.dispose(); heat.material.dispose(); }
   dt = S.frame_ms / 1000;
   const mid0 = BK.mid[0] + S.book.price_base;
   HALF = mid0 * HALF_BP * 1e-4; PSTEP = 2 * HALF / (NC - 1); KX = WX / (2 * HALF);
   PC = BK.mid[0];
-  dRef3 = profile(HALF);
-  NR = Math.round(WIN / dt) + Math.round((S.horizon_s + 1) / dt) + 3;
+  dRef3 = Math.ceil(profile(HALF) * 1.3 / 10) * 10;
+  NR = Math.round(WIN / dt) + 3;
 
   // surface: a fixed (price column × frame row) grid; the vertex shader reads the book texture.
   const pos = new Float32Array(NC * NR * 3);
@@ -417,10 +95,10 @@ function build() {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   Object.assign(U3, {
-    uBook: { value: BK.texture }, uNF: { value: BK.N }, uF0: { value: 0 }, uNR: { value: NR }, uDt: { value: dt }, uTShow: { value: 0 },
+    uBook: { value: BK.texture }, uNF: { value: BK.N }, uF0: { value: 0 }, uDt: { value: dt },
     uP0: { value: 0 }, uPStep: { value: PSTEP }, uKX: { value: KX }, uKZ: { value: KZ }, uPC: { value: PC },
-    uHgt: { value: HGT }, uDRef: { value: dRef3 }, uK: { value: KLOG }, uNow: { value: 0 }, uPauseT: { value: -1 },
-    uReveal: { value: 0 }, uFog: { value: 0.028 }, uContour: { value: niceStep(dRef3 / 2.5) }, uCam: { value: camera.position }, uBg: { value: bgCol },
+    uHgt: { value: HGT }, uDRef: { value: dRef3 }, uNow: { value: 0 },
+    uFog: { value: 0.028 }, uCam: { value: camera.position }, uBg: { value: bgCol.clone().convertLinearToSRGB() },
   });
   surf = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U3, vertexShader: surfVert, fragmentShader: surfFrag, side: THREE.DoubleSide }));
   surf.frustumCulled = false; scene3.add(surf);
@@ -433,35 +111,19 @@ function build() {
   floor.frustumCulled = false; floor.position.y = -0.012; scene3.add(floor);
 
   Object.assign(UH, { uBook: U3.uBook, uNF: U3.uNF, uDt: U3.uDt, uTL: { value: 0 }, uTR: { value: 1 }, uPB: { value: 0 }, uPT: { value: 1 },
-    uShow: { value: 0 }, uDRef: { value: 1 }, uPxP: { value: 0.05 }, uLevRef: { value: 1 } });
+    uShow: { value: 0 }, uDRef: { value: profile(85) } });
   heat = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: UH, vertexShader: heatVert, fragmentShader: heatFrag, depthTest: false, depthWrite: false }));
   heat.frustumCulled = false; scene2.add(heat);
-  // typical size at a single top-10 level (for tick brightness)
-  let s = 0, c = 0; for (let f = 0; f < BK.N; f += 10) { const b = ((f / FPR | 0) * BK.W + (f % FPR) * TPF) * 4; s += BK.tex[b + 3] + BK.tex[b + 1]; c += 2; }
-  UH.uLevRef.value = Math.max(0.05, 2.5 * s / c);
 }
 
-// forecast whisker (3-D): fat lines only, drawn over everything, never a surface
-const lineMats = {
-  fanOuter: new LineMaterial({ color: C.fan, linewidth: 1.6, dashed: true, dashSize: 0.16, gapSize: 0.1, transparent: true, opacity: 0.85, depthTest: false }),
-  fanInner: new LineMaterial({ color: C.fan, linewidth: 1.6, dashed: true, dashSize: 0.16, gapSize: 0.1, transparent: true, opacity: 0.55, depthTest: false }),
-  median: new LineMaterial({ color: C.fan, linewidth: 2.2, transparent: true, opacity: 0.95, depthTest: false }),
-  bar80: new LineMaterial({ color: C.fan, linewidth: 3, transparent: true, opacity: 0.55, depthTest: false }),
-  bar40: new LineMaterial({ color: C.fan, linewidth: 7, transparent: true, opacity: 0.9, depthTest: false }),
-};
-const fanGroup = new THREE.Group(); fanGroup.renderOrder = 10; scene3.add(fanGroup);
-for (const key of ['fanOuter', 'fanOuter', 'fanInner', 'fanInner', 'median', 'bar80', 'bar40', 'median']) {
-  const l = new Line2(new LineGeometry(), lineMats[key]); l.renderOrder = 10; l.frustumCulled = false; fanLines.push(l); fanGroup.add(l);
-}
+controls.enablePan = false;
 renderer.localClippingEnabled = true;
-const clipMid = [new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)];
-const clipReal = [new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)];
-lineMats.mid = new LineMaterial({ color: C.mid, linewidth: 2, transparent: true, opacity: 0.92, depthTest: false, clippingPlanes: clipMid });
-lineMats.real = new LineMaterial({ color: C.real, linewidth: 2.6, depthTest: false, clippingPlanes: clipReal });
-lineMats.mid.clipping = lineMats.real.clipping = true;
-let midLine, realLine;
+const clipMid = [new THREE.Plane(new THREE.Vector3(0,0,1)), new THREE.Plane(new THREE.Vector3(0,0,-1))];
+const midMat = new LineMaterial({color:C.mid, linewidth:1.55, depthTest:false, clippingPlanes:clipMid});
+midMat.clipping = true;
+let midLine;
 function buildPath() {
-  [midLine, realLine].forEach(o => o && (scene3.remove(o), o.geometry.dispose()));
+  if (midLine) { scene3.remove(midLine); midLine.geometry.dispose(); }
   // as-of step path: each frame's mid holds until the next frame
   const pts = new Float32Array(BK.N * 6);
   for (let f = 0; f < BK.N; f++) {
@@ -469,46 +131,28 @@ function buildPath() {
     pts[o] = x; pts[o + 1] = 0.04; pts[o + 2] = f * dt * KZ; pts[o + 3] = x; pts[o + 4] = 0.04; pts[o + 5] = (f + 1) * dt * KZ;
   }
   const g = new LineGeometry(); g.setPositions(pts);
-  midLine = new Line2(g, lineMats.mid); realLine = new Line2(g, lineMats.real);
-  for (const l of [midLine, realLine]) { l.frustumCulled = false; l.renderOrder = 9; scene3.add(l); }
+  midLine = new Line2(g, midMat);
+  midLine.frustumCulled = false; midLine.renderOrder = 9; scene3.add(midLine);
 }
-realDot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 12), new THREE.MeshBasicMaterial({ color: C.real, depthTest: false }));
-realDot.renderOrder = 11; scene3.add(realDot);
 
 // ---------------------------------------------------------------- 3-D labels (HTML, projected)
 const labHost = $('labels3');
 const mkLabel = cls => { const d = document.createElement('div'); d.className = 'l3 ' + cls; labHost.append(d); return { el: d, txt: '', on: true }; };
 const priceLabels = Array.from({ length: 16 }, () => mkLabel('p'));
-const timeLabels = Array.from({ length: 8 }, () => mkLabel('t'));
-const nowLabel = mkLabel('now'), fanLabel = mkLabel('fan');
 const v3 = new THREE.Vector3();
 function placeLabel(L, x, y, z, txt, dx = 0, dy = 0) {
   v3.set(x, y, z).project(camera);
-  const ok = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+  const px = (v3.x+1)*R3.w/2 + dx, py = (1-v3.y)*R3.h/2 + dy;
+  const ok = Math.abs(v3.z) < 1 && px > 12 && px < R3.w-12 && py > 7 && py < R3.h-7;
   if (ok !== L.on) { L.el.style.display = ok ? '' : 'none'; L.on = ok; }
   if (!ok) return;
   if (txt !== L.txt) { L.el.textContent = txt; L.txt = txt; }
-  L.el.style.transform = `translate(${((v3.x + 1) / 2 * R3.w + dx).toFixed(1)}px, ${((1 - v3.y) / 2 * R3.h + dy).toFixed(1)}px)`;
+  L.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
 }
 const hide = L => { if (L.on) { L.el.style.display = 'none'; L.on = false; } };
 
-// ---------------------------------------------------------------- state
-const st = { t: 0, playing: false, revealed: false, speed: 4, show: 0, revealAnim: 0, midS: 0, lo2: 0, hi2: 1, ease: null };
-let dirty = true;
-const fc = sec => { const q = S.forecasts_bp[model]?.[sec]; return q && q.every(Number.isFinite) ? q : null; };
-const fAt = t => Math.max(0, Math.min(BK.N - 1, Math.floor(t / dt + 1e-6)));
-const pAbs = p => p + S.book.price_base;
-const tMax = () => S.length - 1;
-const isPaused = () => !st.playing && !st.ease;
-const pausedSec = () => isPaused() ? Math.round(st.t) : -1;
-
-function niceStep(x) { const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * e; }
-const clock = t => new Date(S.t0_ms + Math.round(t * 1000)).toISOString().slice(11, 21);
-const fmtP = p => p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtB = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
-
 // ---------------------------------------------------------------- per-frame updates (uniforms / small buffers only)
-let R3 = { x: 0, y: 0, w: 1, h: 1 }, R2 = { x: 0, y: 0, w: 1, h: 1 }, MH = 1;
+let R3, MH;
 const tgt = new THREE.Vector3(), delta = new THREE.Vector3();
 
 // centre of the 3-D price window: middle of the mid range over the visible history, kept near the current mid
@@ -519,178 +163,50 @@ function viewCentre(f) {
 }
 function update3(dtReal) {
   const f = fAt(st.t), midNow = viewCentre(f);
-  const k = st.ease || st.playing ? 1 - Math.exp(-dtReal / 0.45) : 1 - Math.exp(-dtReal / 0.25);
+  const k = isPaused() || reduced.matches ? 1 : 1 - Math.exp(-dtReal / 0.45);
   const prev = st.midS; st.midS += (midNow - st.midS) * Math.min(1, k);
   if (Math.abs(st.midS - prev) > 1e-3) dirty = true;
   // snap the mesh window to whole frames / columns so data never swims under the vertices
   U3.uF0.value = f - Math.round(WIN / dt);
   U3.uP0.value = Math.floor((st.midS - HALF) / PSTEP) * PSTEP;
-  U3.uTShow.value = st.show; U3.uNow.value = st.t;
-  U3.uPauseT.value = isPaused() ? Math.round(st.t) : -1; U3.uReveal.value = st.revealed ? 1 : 0;
-  const pT = isPaused() ? Math.round(st.t) : st.show;
-  clipMid[0].constant = -(st.t - WIN) * KZ; clipMid[1].constant = Math.min(pT, st.show) * KZ;
-  realLine.visible = st.revealed && isPaused();
-  clipReal[0].constant = -pT * KZ; clipReal[1].constant = st.show * KZ;
+  U3.uNow.value = st.t;
+
+
+  clipMid[0].constant = -(st.t - WIN) * KZ; clipMid[1].constant = st.t * KZ;
   // camera follows the playhead and the smoothed mid
-  tgt.set((st.midS - PC) * KX, -0.3, (st.t - 22) * KZ);
+  tgt.set((st.midS - PC) * KX, 0, (st.t - 22) * KZ);
   delta.subVectors(tgt, controls.target); controls.target.copy(tgt); camera.position.add(delta);
   // floor: a little wider than the surface and extending into the (unobserved) future
-  const x0 = (U3.uP0.value - PC) * KX - 0.6, x1 = x0 + WX + 1.2, z0 = (st.t - WIN) * KZ, z1 = (st.t + 9) * KZ;
+  const x0 = (U3.uP0.value - PC) * KX - 0.6, x1 = x0 + WX + 1.2, z0 = (st.t - WIN) * KZ, z1 = (st.t + 3) * KZ;
   floor.position.set(x0, -0.012, z0); floor.scale.set(x1 - x0, 1, z1 - z0);
   UF.uX0.value = x0; UF.uX1.value = x1; UF.uZ0.value = z0; UF.uZ1.value = z1;
-  UF.uGridP.value = niceStep(2 * HALF / 7); UF.uGridOff.value = S.book.price_base % UF.uGridP.value;
-  // realised end point (3-D), once the reveal animation has finished
-  const sec = pausedSec();
-  realDot.visible = st.revealed && st.revealAnim >= 1 && sec >= 0;
-  if (realDot.visible) { const fe = fAt(sec + S.horizon_s); realDot.position.set((BK.mid[fe] - PC) * KX, 0.09, (sec + S.horizon_s) * KZ); }
+  UF.uGridP.value = R3.w < 760 ? 150 : niceStep(2 * HALF / 5); UF.uGridOff.value = S.book.price_base % UF.uGridP.value;
+  camera.updateMatrixWorld();
 }
-
-const fanPts = new Float32Array(6);
-function setLine(l, x0, z0, x1, z1, y = 0.05) {
-  fanPts[0] = x0; fanPts[1] = y; fanPts[2] = z0; fanPts[3] = x1; fanPts[4] = y; fanPts[5] = z1;
-  l.geometry.setPositions(fanPts); l.computeLineDistances();
-}
-function updateForecast3() {
-  const sec = pausedSec(), q = sec >= 0 ? fc(sec) : null;
-  fanGroup.visible = !!q; realDot.visible = false;
-  if (!q) return;
-  const m0 = BK.mid[fAt(sec)], H = S.horizon_s, za = sec * KZ, zb = (sec + H) * KZ;
-  const X = bp => (m0 + pAbs(m0) * bp / 1e4 - PC) * KX;
-  const xm = (m0 - PC) * KX;
-  setLine(fanLines[0], xm, za, X(q[0]), zb); setLine(fanLines[1], xm, za, X(q[8]), zb);
-  setLine(fanLines[2], xm, za, X(q[2]), zb); setLine(fanLines[3], xm, za, X(q[6]), zb);
-  setLine(fanLines[4], xm, za, X(q[4]), zb);
-  setLine(fanLines[5], X(q[0]), zb, X(q[8]), zb, 0.06); setLine(fanLines[6], X(q[2]), zb, X(q[6]), zb, 0.07);
-  setLine(fanLines[7], X(q[4]), zb - 0.14, X(q[4]), zb + 0.14, 0.08);
-}
-
+const bidLabel = mkLabel('bid'), askLabel = mkLabel('ask');
+const depths = [mkLabel(''),mkLabel(''),mkLabel(''),mkLabel('')];
 function updateLabels() {
-  // price labels along the near edge of the floor, at the floor grid lines
-  const gp = UF.uGridP.value, zL = (st.t + 7.5) * KZ;
-  let i = 0;
-  for (let a = Math.ceil(pAbs(U3.uP0.value + 0.06 * 2 * HALF) / gp) * gp; a <= pAbs(U3.uP0.value + 0.94 * 2 * HALF) && i < priceLabels.length; a += gp) {
-    const abs = a, p = a - S.book.price_base; placeLabel(priceLabels[i++], (p - PC) * KX, 0, zL, Math.round(abs).toLocaleString('en-US'), -18, 2);
+  const x = (st.midS-PC)*KX, z = st.t*KZ, step = UF.uGridP.value;
+  let n = 0;
+  for (let p = Math.ceil(pAbs(st.midS-HALF*.95)/step)*step; p <= pAbs(st.midS+HALF*.95); p += step) {
+    placeLabel(priceLabels[n++], (p-pAbs(PC))*KX, 0, z, ticks.format(p), 0, R3.h*.075);
   }
-  for (; i < priceLabels.length; i++) hide(priceLabels[i]);
-  // clock-time labels every 20 s along the left edge (anchored to the data, like the 10 s ribs)
-  const xL = (U3.uP0.value - PC) * KX - 0.4;
-  i = 0;
-  for (let t = Math.ceil((st.t - WIN + 12) / 20) * 20; t <= st.t - 6 && i < timeLabels.length; t += 20) {
-    if (t < 0) continue;
-    placeLabel(timeLabels[i++], xL, 0, t * KZ, clock(t).slice(0, 8), -62, -7);
+  while (n < priceLabels.length) hide(priceLabels[n++]);
+  const inc = Math.max(1, Math.floor(dRef3/25)*10);
+  for (let i=0; i<4; i++) {
+    placeLabel(depths[i], x-WX/2, Math.min(i,2)*inc*HGT/dRef3, z, i===3 ? 'BTC' : i*inc, -16, i===3 ? -18 : 0);
   }
-  for (; i < timeLabels.length; i++) hide(timeLabels[i]);
-  placeLabel(nowLabel, xL, 0, st.t * KZ, 'now', -30, -7);
-  const sec = pausedSec(), q = sec >= 0 ? fc(sec) : null;
-  if (q) {
-    const m0 = BK.mid[fAt(sec)];
-    placeLabel(fanLabel, (m0 + pAbs(m0) * q[8] / 1e4 - PC) * KX + 0.25, 0.06, (sec + S.horizon_s) * KZ, `t+${S.horizon_s} s · ${model.split(' ')[0]} 10–90 %`, 4, -8);
-  } else hide(fanLabel);
+  const lift = -R3.h*.8 * Math.cos(controls.getAzimuthalAngle());
+  placeLabel(bidLabel, x-4.3, 0, z, 'Bid', 0, lift);
+  placeLabel(askLabel, x+4.3, 0, z, 'Ask', 0, lift);
 }
-
-// ---------------------------------------------------------------- 2-D pane
-function draw2(dtReal) {
-  const narrow = R2.w < 640, t = st.t, tL = t - (narrow ? 24 : BACK), tR = t + FWD, f = fAt(t);
-  const sec = pausedSec(), q = sec >= 0 ? fc(sec) : null;
-  // target price range: observed mids in view (+ forecast band, + realised path); eased so it never jumps
-  let lo = Infinity, hi = -Infinity;
-  const fa = fAt(Math.max(0, tL)), fb = fAt(Math.min(st.show, tR));
-  for (let i = fa; i <= fb; i += 2) { const m = BK.mid[i]; if (m < lo) lo = m; if (m > hi) hi = m; }
-  if (q) { const m0 = BK.mid[fAt(sec)], s = pAbs(m0) / 1e4; lo = Math.min(lo, m0 + q[0] * s); hi = Math.max(hi, m0 + q[8] * s); }
-  const minHalf = pAbs(BK.mid[f]) * 1.6e-4, c = (lo + hi) / 2, half = Math.max((hi - lo) / 2 * 1.3, minHalf);
-  const k = 1 - Math.exp(-dtReal / 0.35);
-  const nlo = st.lo2 + (c - half - st.lo2) * k, nhi = st.hi2 + (c + half - st.hi2) * k;
-  if (Math.abs(nlo - st.lo2) + Math.abs(nhi - st.hi2) > 1e-3) dirty = true;
-  st.lo2 = nlo; st.hi2 = nhi;
-  const w = R2.w, h = R2.h, pw = w - PAD.l - PAD.r, ph = h - PAD.t - PAD.b;
-  const xs = tt => PAD.l + (tt - tL) / (tR - tL) * pw, ys = p => PAD.t + (st.hi2 - p) / (st.hi2 - st.lo2) * ph;
-  // heat uniforms (GPU)
-  UH.uTL.value = tL; UH.uTR.value = tR; UH.uPB.value = st.lo2; UH.uPT.value = st.hi2; UH.uShow.value = st.show;
-  UH.uPxP.value = (st.hi2 - st.lo2) / Math.max(1, ph * renderer.getPixelRatio());
-  UH.uDRef.value = profile((st.hi2 - st.lo2) * 0.5) * 1.4;
-
-  // overlay: axes, observed lines, forecast whisker, realised path
-  const dpr = renderer.getPixelRatio();
-  octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, w, h);
-  octx.font = `500 10.5px ${C.mono}`; octx.textBaseline = 'middle'; octx.lineWidth = 1;
-  const step = niceStep((st.hi2 - st.lo2) / 6);
-  octx.strokeStyle = 'rgba(160,175,195,0.09)'; octx.fillStyle = C.muted; octx.textAlign = 'left';
-  for (let a = Math.ceil(pAbs(st.lo2) / step) * step; a <= pAbs(st.hi2); a += step) {
-    const p = a - S.book.price_base, y = Math.round(ys(p)) + 0.5; octx.beginPath(); octx.moveTo(PAD.l, y); octx.lineTo(PAD.l + pw, y); octx.stroke();
-    octx.fillText(step >= 1 ? Math.round(a).toLocaleString('en-US') : fmtP(a), PAD.l + pw + 8, y);
-  }
-  octx.textAlign = 'center'; octx.textBaseline = 'alphabetic';
-  for (let tt = Math.ceil(tL / 5) * 5; tt <= tR; tt += 5) {
-    const x = Math.round(xs(tt)) + 0.5; octx.beginPath(); octx.moveTo(x, PAD.t); octx.lineTo(x, PAD.t + ph); octx.stroke();
-    if (tt % 15 === 0 && Math.abs(tt - t) > (tR - tL) * 0.12 && tt >= 0 && x > 34) { octx.fillStyle = C.faint; octx.fillText(clock(tt).slice(0, 8), x, h - 7); }
-  }
-  // now line
-  const xn = xs(t);
-  octx.strokeStyle = 'rgba(230,234,240,0.55)'; octx.setLineDash([2, 3]); octx.beginPath(); octx.moveTo(xn, PAD.t); octx.lineTo(xn, PAD.t + ph); octx.stroke(); octx.setLineDash([]);
-  octx.fillStyle = C.text; octx.fillText('now', xn, h - 7);
-  octx.save(); octx.beginPath(); octx.rect(PAD.l, PAD.t, pw, ph); octx.clip();
-  // observed touch + mid, up to the playhead only
-  const fN = fAt(Math.min(t, tR));
-  octx.shadowColor = 'rgba(0,0,0,0.6)'; octx.shadowBlur = 3;
-  step2(fa, fN, BK.mid, C.mid, 1.6, xs, ys, t);
-  octx.shadowBlur = 0;
-  if (q) {
-    const m0 = BK.mid[fAt(sec)], s = pAbs(m0) / 1e4, x0 = xs(sec), xh = xs(sec + S.horizon_s), Y = j => ys(m0 + q[j] * s);
-    octx.strokeStyle = C.fan; octx.lineWidth = 1.2; octx.setLineDash([4, 4]);
-    for (const j of [0, 8]) { octx.globalAlpha = 0.8; octx.beginPath(); octx.moveTo(x0, ys(m0)); octx.lineTo(xh, Y(j)); octx.stroke(); }
-    for (const j of [2, 6]) { octx.globalAlpha = 0.45; octx.beginPath(); octx.moveTo(x0, ys(m0)); octx.lineTo(xh, Y(j)); octx.stroke(); }
-    octx.setLineDash([]); octx.globalAlpha = 1;
-    octx.fillStyle = 'rgba(167,139,250,0.16)'; octx.fillRect(xh - 10, Y(8), 20, Y(0) - Y(8));
-    octx.fillStyle = 'rgba(167,139,250,0.42)'; octx.fillRect(xh - 10, Y(6), 20, Y(2) - Y(6));
-    octx.strokeStyle = C.fan; octx.lineWidth = 1; octx.strokeRect(xh - 10 + 0.5, Y(8) + 0.5, 19, Y(0) - Y(8));
-    octx.lineWidth = 2.2; octx.beginPath(); octx.moveTo(xh - 14, Y(4)); octx.lineTo(xh + 14, Y(4)); octx.stroke();
-    if (st.revealed && st.show > sec) {
-      const fe = fAt(st.show);
-      step2(fAt(sec), fe, BK.mid, C.real, 2.2, xs, ys, st.show);
-      if (st.revealAnim >= 1) {
-        const me = BK.mid[fAt(sec + S.horizon_s)];
-        octx.fillStyle = C.real; octx.beginPath(); octx.arc(xh, ys(me), 4.2, 0, 6.2832); octx.fill();
-        octx.strokeStyle = C.bg; octx.lineWidth = 1.5; octx.stroke();
-      }
-    }
-  }
-  octx.restore();
-  if (q && !narrow) {  // whisker labels may run into the axis gutter
-    const m0 = BK.mid[fAt(sec)], s = pAbs(m0) / 1e4, xh = xs(sec + S.horizon_s), Y = j => ys(m0 + q[j] * s);
-    octx.fillStyle = C.fan; octx.textAlign = 'left'; octx.textBaseline = 'middle';
-    octx.fillText('90 %', xh + 16, Y(8)); octx.fillText('10 %', xh + 16, Y(0)); octx.fillText('t+' + S.horizon_s + ' s', xh + 16, Y(4));
-  }
-}
-// step line (as-of semantics: each frame's value holds until the next frame); extended to tEnd
-function step2(a, b, arr, color, wdt, xs, ys, tEnd) {
-  octx.strokeStyle = color; octx.lineWidth = wdt; octx.lineJoin = 'round'; octx.beginPath();
-  let y = ys(arr[a]); octx.moveTo(xs(a * dt), y);
-  for (let i = a + 1; i <= b; i++) { const x = xs(i * dt), y2 = ys(arr[i]); if (y2 !== y) { octx.lineTo(x, y); octx.lineTo(x, y2); y = y2; } }
-  octx.lineTo(xs(tEnd), y); octx.stroke();
-}
-
-function readout() {
-  const f = fAt(st.t), sec = pausedSec(), q = sec >= 0 ? fc(sec) : null;
-  const spread = BK.ask[f] - BK.bid[f];
-  let s = `${S.day} ${clock(st.t)} UTC   mid <b>${fmtP(pAbs(BK.mid[f]))}</b>   spread ${spread.toFixed(2)}`;
-  if (q) {
-    s += `\n<span class="fan">${model}</span>  median ${fmtB(q[4])} bp · 80 % [${fmtB(q[0])}, ${fmtB(q[8])}] bp`;
-    if (st.revealed && st.revealAnim >= 1) {
-      const real = 1e4 * (BK.mid[fAt(sec + S.horizon_s)] - BK.mid[fAt(sec)]) / pAbs(BK.mid[fAt(sec)]);
-      const inside = real >= q[0] && real <= q[8];
-      s += `\nrealised ${fmtB(real)} bp  <b style="color:${inside ? C.ok : C.real}">${inside ? 'inside' : 'outside'} the 80 % band</b>`;
-    } else s += `\n<span style="color:${C.faint}">R reveals what happened over the next ${S.horizon_s} s</span>`;
-  } else s += isPaused() ? `\n<span style="color:${C.faint}">no ${model} forecast at this second</span>` : `\n<span style="color:${C.faint}">playing — pause (Space) to see the forecast</span>`;
-  if (s !== readout.last) { $('readout').innerHTML = s; readout.last = s; }
-}
-
 // ---------------------------------------------------------------- render loop (renders only when something changed)
-const stats = { frames: 0, cpu: [], gap: [] };
-let last = performance.now(), lastScrub = -1;
+const stats = { frames: 0, cpu: new Float32Array(600), gap: new Float32Array(600) };
+let last = performance.now();
 function frame(now) {
-  const dtReal = Math.min(0.1, (now - last) / 1000); stats.gap.push(now - last); last = now;
+  const dtReal = Math.min(0.1, (now - last) / 1000); const gap = now - last; last = now;
   const c0 = performance.now();
-  if (S) {
+  if (BK) {
     if (st.playing) {
       st.t = Math.min(tMax(), st.t + dtReal * st.speed); st.show = st.t; dirty = true;
       if (st.t >= tMax()) setPlaying(false);
@@ -702,131 +218,75 @@ function frame(now) {
     }
     if (st.revealed && st.revealAnim < 1) {
       st.revealAnim = Math.min(1, st.revealAnim + dtReal / 0.9);
-      const s = 1 - Math.pow(1 - st.revealAnim, 2);
+      const s = st.revealAnim;
       st.show = st.t + S.horizon_s * s; dirty = true;
-      if (st.revealAnim >= 1) readout();
+      if (st.revealAnim >= 1) onSettled();
     }
     if (controls.update()) dirty = true;
     if (dirty) {
       dirty = false;
-      update3(dtReal); updateLabels(); draw2(dtReal);
-      const sv = st.t.toFixed(1); if (sv !== lastScrub) { scrub.value = st.t; $('clock').textContent = clock(st.t); lastScrub = sv; }
-      if (st.playing) readout();
-      for (const m of Object.values(lineMats)) m.resolution.set(R3.w, R3.h);
+      update3(dtReal); updateLabels(); draw2(dtReal, renderer.getPixelRatio());
+      updateHeader();
       renderer.setScissorTest(false); renderer.setClearColor(bgCol); renderer.clear();
       renderer.setScissorTest(true);
       renderer.setViewport(R3.x, MH - R3.y - R3.h, R3.w, R3.h); renderer.setScissor(R3.x, MH - R3.y - R3.h, R3.w, R3.h);
       renderer.render(scene3, camera);
       const px = R2.x + PAD.l, py = R2.y + PAD.t, pw = R2.w - PAD.l - PAD.r, ph = R2.h - PAD.t - PAD.b;
-      renderer.setViewport(R2.x, MH - R2.y - R2.h, R2.w, R2.h); renderer.setScissor(R2.x, MH - R2.y - R2.h, R2.w, R2.h);
-      renderer.setClearColor(bg2Col); renderer.clear();
       renderer.setViewport(px, MH - py - ph, pw, ph); renderer.setScissor(px, MH - py - ph, pw, ph);
       renderer.render(scene2, cam2);
-      stats.frames++; stats.cpu.push(performance.now() - c0);
-      if (stats.cpu.length > 600) { stats.cpu.splice(0, 300); stats.gap.splice(0, 300); }
+      const i = stats.frames++ % stats.cpu.length;
+      stats.cpu[i] = performance.now() - c0; stats.gap[i] = gap;
     }
   }
   requestAnimationFrame(frame);
 }
-
-// ---------------------------------------------------------------- controls
-const playBtn = $('play'), revealBtn = $('reveal'), scrub = $('scrub'), modelSel = $('model'), segSel = $('segment');
-function setPlaying(p) {
-  st.playing = p; st.revealed = false; st.revealAnim = 0; st.show = st.t;
-  playBtn.textContent = p ? '❚❚ Pause' : '▶ Play';
-  if (!p) easeTo(Math.min(tMax(), Math.round(st.t)), 220); else st.ease = null;
-  syncButtons(); readout(); dirty = true;
-}
-function easeTo(to, dur) {
-  if (Math.abs(to - st.t) < 1e-6) { st.ease = null; st.t = to; st.show = to; onSettled(); return; }
-  st.ease = { from: st.t, to, t0: performance.now(), dur }; dirty = true;
-}
-function onSettled() { updateForecast3(); syncButtons(); readout(); dirty = true; }
-function syncButtons() { revealBtn.disabled = !isPaused() || st.revealed || !fc(pausedSec()); }
-function step(ds) { if (st.playing) setPlaying(false); st.revealed = false; st.revealAnim = 0; easeTo(Math.max(0, Math.min(tMax(), Math.round(st.t) + ds)), 160); syncButtons(); }
-playBtn.onclick = () => setPlaying(!st.playing);
-revealBtn.onclick = () => { if (revealBtn.disabled) return; st.revealed = true; st.revealAnim = 0; syncButtons(); readout(); dirty = true; };
-scrub.oninput = () => { if (st.playing) { st.playing = false; playBtn.textContent = '▶ Play'; } st.revealed = false; st.revealAnim = 0; st.ease = null;
-  st.t = Math.round(+scrub.value); st.show = st.t; onSettled(); };
-modelSel.onchange = () => { model = modelSel.value; onSettled(); };
-segSel.onchange = () => load(segSel.value);
-for (const b of $('speed').querySelectorAll('button')) b.onclick = () => {
-  st.speed = +b.dataset.v; for (const o of $('speed').querySelectorAll('button')) o.setAttribute('aria-pressed', o === b);
-};
-addEventListener('keydown', e => {
-  if (e.target.tagName === 'SELECT' || e.metaKey || e.ctrlKey) return;
-  if (e.code === 'Space') { e.preventDefault(); setPlaying(!st.playing); }
-  else if (e.key === 'r' || e.key === 'R') revealBtn.onclick();
-  else if (e.key === 'ArrowRight') { e.preventDefault(); step(e.shiftKey ? 10 : 1); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); step(e.shiftKey ? -10 : -1); }
-});
 
 function rel(el) { const a = el.getBoundingClientRect(), m = main.getBoundingClientRect(); return { x: a.left - m.left, y: a.top - m.top, w: a.width, h: a.height }; }
 function resize() {
   const m = main.getBoundingClientRect(); MH = m.height;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(m.width, m.height, false);
   R3 = rel(p3); R2 = rel(plot);
-  camera.aspect = R3.w / Math.max(1, R3.h); camera.updateProjectionMatrix();
+  // Fit the near profile to the pane independently of its height.
+  camera.fov = 14;
+  camera.aspect = 4.07 * WX / ((R3.w < 760 ? .78 : .90) * 9.1);
+  camera.updateProjectionMatrix();
+  camera.projectionMatrix.elements[9] = .09;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  midMat.resolution.set(R3.w, R3.h);
   const dpr = renderer.getPixelRatio(); ov.width = Math.round(R2.w * dpr); ov.height = Math.round(R2.h * dpr);
   dirty = true;
 }
 const ro = new ResizeObserver(resize); [main, p3, plot].forEach(el => ro.observe(el));
 
-function load(name) {
-  S = window.VALLEY_SEGMENTS[name];
-  return decodeBook(S).then(bk => {
-    BK?.texture.dispose(); BK = bk; profile = depthProfile(BK);
-    build(); buildPath();
-    modelSel.innerHTML = ''; Object.keys(S.forecasts_bp).forEach(k => modelSel.add(new Option(k, k)));
-    model = modelSel.value;
-    scrub.max = tMax();
-    $('meta').textContent = `${S.symbol} · ${S.venue} · ${S.day} (out-of-sample test day) · ${S.length} s at ${S.frame_ms} ms · horizon ${S.horizon_s} s`;
-    st.t = Math.min(tMax(), 150); st.show = st.t; st.midS = viewCentre(fAt(st.t));
-    const m0 = BK.mid[fAt(st.t)], half = pAbs(m0) * 1.6e-4; st.lo2 = m0 - half; st.hi2 = m0 + half;
-    // initial view: from just ahead of "now", looking back down the valley
-    const az = -0.2, el = 0.6, r = 22;
-    update3(0); controls.target.copy(tgt);
-    camera.position.set(tgt.x + r * Math.cos(el) * Math.sin(az), tgt.y + r * Math.sin(el), tgt.z + r * Math.cos(el) * Math.cos(az));
-    controls.update();
-    setPlaying(false);
-  });
+async function load(name) {
+  const segment = window.VALLEY_SEGMENTS[name];
+  const bk = await decodeBook(segment, THREE);
+  BK?.texture.dispose(); BK = bk; S = segment; profile = depthProfile(BK);
+  build(); buildPath();
+  scrub.max = tMax(); lastFrame = -1;
+  $('pair').textContent = S.symbol.replace(/USDT$/, '/USDT');
+  st.t = Math.min(tMax(), 150); st.midS = viewCentre(fAt(st.t));
+  seek(st.t); setupModels();
+  update3(0);
+  camera.position.set(tgt.x, 14.3*Math.sin(.145), tgt.z+14.3*Math.cos(.145));
+  controls.update();
 }
-
-// hooks for scripted screenshots / profiling (see viz/README.md)
-window.__valley = {
-  set({ t, reveal, model: m, play, speed, orbit } = {}) {
-    if (m) { modelSel.value = m; model = m; }
-    if (speed) st.speed = speed;
-    if (t !== undefined) { st.playing = false; playBtn.textContent = '▶ Play'; st.ease = null; st.revealed = false; st.revealAnim = 0; st.t = t; st.show = t; st.midS = viewCentre(fAt(t)); }
-    if (orbit) {
-      const { az, el, r } = orbit; update3(0); controls.target.copy(tgt);
-      camera.position.set(tgt.x + r * Math.cos(el) * Math.sin(az), tgt.y + r * Math.sin(el), tgt.z + r * Math.cos(el) * Math.cos(az)); controls.update();
-    }
-    if (play) { st.playing = true; playBtn.textContent = '❚❚ Pause'; } else onSettled();
-    if (reveal) { st.revealed = true; st.revealAnim = 1; st.show = st.t + S.horizon_s; syncButtons(); readout(); }
-    dirty = true;
-  },
-  stats() {
-    const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
-    return { frames: stats.frames, cpu_ms_p50: q(stats.cpu, .5), cpu_ms_p95: q(stats.cpu, .95), raf_ms_p50: q(stats.gap, .5), raf_ms_p95: q(stats.gap, .95) };
-  },
-  resetStats() { stats.cpu.length = 0; stats.gap.length = 0; stats.frames = 0; },
-  findForecasts() {   // seconds with a forecast, with realised-vs-band info
-    const out = []; for (let s = 0; s < S.length; s++) { const q = fc(s); if (!q) continue;
-      const real = 1e4 * (BK.mid[fAt(s + S.horizon_s)] - BK.mid[fAt(s)]) / pAbs(BK.mid[fAt(s)]); out.push([s, q[0], q[4], q[8], real]); }
-    return out;
-  },
-};
+function showError(error) {
+  $('err').hidden = false; $('err').textContent = error.message;
+}
+segSel.onchange = () => load(segSel.value).catch(showError);
+installHooks(({az, el, r}) => {
+  update3(0);
+  camera.position.set(tgt.x+r*Math.cos(el)*Math.sin(az), tgt.y+r*Math.sin(el), tgt.z+r*Math.cos(el)*Math.cos(az));
+  controls.update();
+}, stats, viewCentre);
 
 (async () => {
   await Promise.all((window.VALLEY_FILES || []).map(n => loadScript(`data/${n}.js`)));
   const segs = window.VALLEY_SEGMENTS || {};
   const names = Object.keys(segs).filter(k => segs[k].format === 2);
   if (!names.length) {
-    $('meta').textContent = 'no segment data';
-    const e = $('err'); e.style.display = 'grid';
-    e.textContent = 'No format-2 segment found. Run: uv run python experiments/export_valley.py --day 2026-12-08 --chronos';
-    return;
+    throw new Error( 'No format-2 segment found. Run: uv run python experiments/export_valley.py --day 2026-12-08 --chronos');
   }
   names.forEach(k => segSel.add(new Option(k, k)));
   segSel.hidden = names.length < 2;
@@ -834,7 +294,5 @@ window.__valley = {
   await load(names[0]);
   window.__valley.ready = true;
   requestAnimationFrame(frame);
-})();
+})().catch(showError);
 </script>
-</body>
-</html>

@@ -4,10 +4,10 @@
 
 | playing | revealed |
 |---|---|
-| ![playing](../docs/img/valley-playing.png) | ![revealed: realised path in red, inside the 80 % band](../docs/img/valley-revealed.png) |
+| ![playing](../docs/img/valley-playing.png) | ![revealed: dashed realised path, inside the 80 % band](../docs/img/valley-revealed.png) |
 
 Open `viz/index.html` in a browser (works from `file://`; needs a WebGL2 browser and network
-access for three.js r160 and the fonts). Data segments are produced by
+access for three.js r160). Data segments are produced by
 
 ```sh
 uv run python experiments/export_valley.py --day 2026-12-08 --chronos
@@ -17,18 +17,15 @@ which writes `viz/data/<day>.js` (about 0.6 MB; gitignored until Bybit redistrib
 checked). Add new segment names to `window.VALLEY_FILES` in `index.html`. Only test days can be
 exported, so every forecast shown is out-of-sample.
 
-- **Top (3-D):** cumulative resting BTC from the touch outward on an absolute price axis, bid wall
-  teal, ask wall amber, mid as a white step line on the valley floor. Time runs toward the viewer;
-  the last 90 s are shown, with 10 s ribs and iso-depth contours on the walls. Only liquidity
-  observed up to the playhead is drawn. Drag to orbit, right-drag to pan, scroll to zoom.
-- **Bottom (2-D):** the same depth as a heatmap (100 ms columns), bright ticks at the exact top-10
-  level prices, mid in white. Pause (Space) to show the selected model's forecast for mid at
-  t+5 s as a violet whisker (10–90 % and 30–70 %, median tick); intermediate times are left blank
-  because they are not forecast. Reveal (R) animates what actually happened in red and states
-  whether it landed inside the 80 % band.
-- ←/→ step one second (Shift: 10 s). Pausing snaps to the nearest whole second, where forecasts
-  exist. The forecast selector will gain the top-of-book (B1) and deeper-book (B2) models once
-  trained: add them as further keys of `forecasts_bp` in the exporter.
+- The upper view shows up to 90 seconds of observed cumulative depth in BTC. Bids are teal,
+  asks amber and the white line is the mid. Drag to orbit and scroll or pinch to zoom.
+- Space plays or pauses at a whole second. Scrub or use ←/→ to step (Shift for 10 seconds).
+  The heatmap shows the last 45 seconds (15 on narrow screens), with best quotes and mid.
+- Pause to see the five-second forecast. The violet whisker spans D10–D90, with a thick
+  D30–D70 interval and a median crossbar. R traces the realised mid and marks the outcome
+  inside (ring) or outside (diamond) the central 80% interval.
+- Models selects B0 or Chronos-2. B1 and B2 activate when their keys appear in
+  `forecasts_bp` (use the code alone or followed by a space and description).
 
 ## How it is built
 
@@ -41,11 +38,11 @@ exported, so every forecast shown is out-of-sample.
   columns × 100 ms rows) whose vertex shader evaluates depth, height and normals from the
   texture. Each frame only uniforms change: the grid is snapped to whole frames and columns, so
   data never swims under the vertices. The heatmap is a fragment shader on the same texture, so
-  it stays exact at any zoom and costs no CPU. Fat lines (three.js `Line2`) draw the mid,
-  realised path and forecast; the mid path is one static buffer windowed by clipping planes.
-  Axes and labels are HTML or a DPR-scaled 2-D canvas. Nothing renders when nothing changes.
-- **Frame time** (Chrome, Apple M4 Max, 1600×1000 at 2×, playing at 4× and 16×): rAF interval
-  16.7 ms at p50 and p95 (steady 60 fps). JS time per frame is 0.4 ms at p50 and 0.6 ms at p95.
+  the future stays blank. A static three.js `Line2` buffer draws the observed mid between
+  clipping planes. A DPR-scaled canvas draws the lower traces, deciles and axes.
+- **Frame time** (Chrome, Apple M4 Max, 1600×1000 at 2×, 4× and 16× playback). Both eight-second
+  runs rendered 480 frames. Frame intervals were 16.7 ms at p50 and p95. JavaScript took
+  0.2 ms at p50 and 0.3 ms at p95.
 
 ## Screenshots
 
