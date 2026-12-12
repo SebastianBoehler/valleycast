@@ -22,11 +22,13 @@ import polars as pl
 
 from valleycast import splits
 from valleycast.dataset import book_path
-from valleycast.features import MASK_BACK_S, STALL_MS, add_sigma, feature_set_b2n, feature_sets
+from valleycast.features import HORIZON_S, MASK_BACK_S, STALL_MS, add_sigma, feature_set_b2n, feature_sets
 from valleycast.gbdt import fit_quantiles, predict
 from valleycast.metrics import QUANTILES, pinball
 
 import e08_decomposition as e08
+
+HORIZON_MS = 1000 * HORIZON_S
 
 DATA = Path("data")
 FEAT = DATA / "features" / "e04"
@@ -64,7 +66,11 @@ def shift_by_lag(df: pl.DataFrame, cols: list[str], lag_ms: int, prev: pl.DataFr
 
 
 def eligible_at_t(df: pl.DataFrame) -> pl.DataFrame:
-    """elig = no reset/gap/stall > 1 s in [t - 60 s, t], book age <= 1 s, label exists. Uses ts <= t only."""
+    """elig = no reset/gap/stall > 1 s in [t - 60 s, t], book age <= 1 s, label exists. Uses ts <= t only.
+
+    "Label exists" means resolved inside the day file: an update at or after t + 5 s must exist in
+    it. Otherwise the backward as-of label near midnight would take the file's last quote, not the
+    mid at t + 5 s (found by the GPT-6.3 audit, 2026-12-13; 20 of 374 369 E11 test rows)."""
     out = []
     for (d,), g in df.group_by("day", maintain_order=True):
         b = pl.read_parquet(book_path(DATA, "BTCUSDT", date.fromisoformat(d)), columns=["ts", "flags"]).sort("ts")
@@ -75,7 +81,8 @@ def eligible_at_t(df: pl.DataFrame) -> pl.DataFrame:
         g = g.sort("ts")
         now = g.select(q=pl.col("ts")).join_asof(cb, on="q", strategy="backward")["c"]
         back = g.select(q=pl.col("ts") - MASK_BACK_S * 1000).join_asof(cb, on="q", strategy="backward")["c"]
-        el = (now - back == 0) & back.is_not_null() & (g["book_age_ms"] <= STALL_MS) & g["y"].is_not_null()
+        resolved = g["ts"] + HORIZON_MS <= int(ts[-1])
+        el = (now - back == 0) & back.is_not_null() & (g["book_age_ms"] <= STALL_MS) & g["y"].is_not_null() & resolved
         out.append(g.with_columns(elig=el.fill_null(False)))
     return pl.concat(out)
 

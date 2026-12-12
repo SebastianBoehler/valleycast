@@ -653,3 +653,42 @@ not a latency result; single-series latency comes from the local latency run.
   (Chronos-3-base vs small on ret5 +0.19 %, 20/23).
 - TimesFM-2.5 covariates were not run: its covariate mode needs covariate values over the
   forecast horizon, which would be look-ahead here.
+
+## 2026-12-13 · E11 — depth anatomy, placebo lags, eligibility at t (split R; prereg `2026-12-13-depth-anatomy.md`)
+`experiments/e11_depth_anatomy.py` → `results/e11_depth_anatomy.json`. 372 951 test rows, 23 days;
+part A per-day loss averaged over seeds 0–2 (E08 forecasts *averaged* into an ensemble instead;
+the two estimands differ slightly: B2n vs B1 +0.214 % here, +0.236 % in E08).
+
+**A. Which depth?**
+
+| Contrast | Skill | 95 % | Days | Same-seed |
+|---|---|---|---|---|
+| B1T (touch-equivalent transforms) vs B1 | +0.053 % | [+0.036, +0.069] | 21/23 | +, +, + |
+| B2-R (ranks 2–5, R group) vs B1 | +0.027 % | [+0.010, +0.042] | 17/23 | −0.011, +0.031, +0.061 % |
+| B2-C (cumulative / band) vs B1 | +0.190 % | [+0.164, +0.216] | 23/23 | +, +, + |
+| B2n vs B1 | +0.214 % | [+0.183, +0.243] | 23/23 | +, +, + |
+| **B2n vs B1T** | **+0.161 %** | [+0.128, +0.189] | 22/23 | +, +, + |
+| B2n vs B2-C | +0.024 % | [+0.008, +0.040] | 16/23 | +, +, + |
+
+- **A1 holds:** depth beats a touch-equivalent feature set that gives B1 the same transforms of
+  level 1. **A2 fails:** the rank-only group's interval excludes 0, but seed 0 is negative, which
+  the registered rule forbids. Cumulative and band aggregates recover 89 % of B2n's gain over B1;
+  individual ranks 2–5 recover 12 %. Caveat (GPT-6.3): the R group's n_ofi terms are normalised by
+  top-5 size including level 1, and gaps reference level 1, so "ranks ≥ 2 alone" is not pure.
+
+**B. Placebo lags** (seed 0): B2n vs depth lagged by L — 5 min +0.233 %, 1 h +0.243 %, 6 h
++0.259 %, 24 h +0.255 %, all 22–23/23 days. **P1 holds.** Lagged depth is worth nothing vs B1 at
+≥ 1 h (+0.013 %, −0.003 %, +0.001 %) and only +0.022 % at 5 min: book state that helps at 5 s is
+not persistent over minutes.
+
+**C. Eligibility at t:** 374 369 eligible test rows, 0.38 % of them not E04-valid. B2ne vs B1e
+(refitted on eligible rows) **+0.233 %** [+0.197, +0.269] 23/23. **E1 holds.** The forward-looking
+E04 mask does not create the depth effect.
+
+**Label defect found afterwards (GPT-6.3 audit).** "Label exists" was implemented as y non-null.
+Near midnight the backward as-of label can take the day file's last quote instead of the mid at
+t + 5 s. 20 of the 374 369 eligible test rows are affected (all excluded by the E04 mask); E11's
+numbers are not rerun. `eligible_at_t` now also requires an update at or after t + 5 s in the
+same file. **E12 amendment** (before any forward day was scored and before the E12 manifest
+exists): the secondary eligible-at-t rows use this corrected definition. Primary E12 rows (E04
+valid) are unchanged.
