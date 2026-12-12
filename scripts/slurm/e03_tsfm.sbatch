@@ -11,7 +11,7 @@
 #SBATCH --time=03:00:00
 #SBATCH --output=logs/%x-%A_%a.out
 RUNS=(chronos3_small:cov-b1 chronos3_small:cov-b2n chronos3_small:level tirex:ret5 tirex:level
-      chronos3_base:ret5 chronos3_base:cov-b2n chronos3_base:level)
+      chronos3_base:ret5 chronos3_base:cov-b2n chronos3_base:level chronos3_base:cov-b1)  # 8: registered cell omitted in the first submission
 RUN=${RUNS[$SLURM_ARRAY_TASK_ID]}
 cd /weka/gehler/gfh527/valleycast
 export HF_HOME=/weka/gehler/gfh527/hf HF_HUB_OFFLINE=1 OMP_NUM_THREADS=8
