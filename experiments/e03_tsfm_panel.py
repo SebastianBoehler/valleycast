@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 import time
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, datetime, timezone
@@ -111,7 +112,8 @@ def forecast(model: str, inp: str, split: str, runner=None):
               flush=True)
     spt = (time.perf_counter() - t0) / n
     CACHE.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(path, q=np.concatenate(qs), ts=np.concatenate(tss), ms_per_series=1e3 * spt)
+    np.savez_compressed(path, q=np.concatenate(qs), ts=np.concatenate(tss), ms_per_series=1e3 * spt,
+                        host=platform.node())  # batched timing depends on the host (M4 Max vs cluster H100)
     return runner
 
 

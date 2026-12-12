@@ -49,8 +49,11 @@ def _to_bp(q_price: np.ndarray, last: np.ndarray) -> np.ndarray:
     return 1e4 * (q_price - last[:, None]) / last[:, None]
 
 
-def _device() -> str:
-    return "mps" if torch.backends.mps.is_available() else "cpu"
+def _device(float64: bool = False) -> str:
+    """CUDA first (cluster runs), then MPS unless the model needs float64 (MPS lacks it), else CPU."""
+    if torch.cuda.is_available():
+        return "cuda"
+    return "mps" if torch.backends.mps.is_available() and not float64 else "cpu"
 
 
 class Chronos2:
@@ -110,7 +113,7 @@ class TiRex:
     def __init__(self, repo: str = "NX-AI/TiRex", device: str | None = None, batch: int = 512):
         from tirex import load_model
 
-        self.model = load_model(repo, device=device or "cpu")
+        self.model = load_model(repo, device=device or _device(float64=True))
         self.batch = batch
 
     def predict(self, ctx: np.ndarray, h: int) -> np.ndarray:
@@ -127,7 +130,7 @@ class Chronos3:
         from chronos import Chronos3Pipeline
 
         self.name = f"Chronos-3-{size}"
-        self.pipe = Chronos3Pipeline.from_pretrained(f"amazon/chronos-3-{size}", device_map=device or "cpu")  # MPS lacks float64
+        self.pipe = Chronos3Pipeline.from_pretrained(f"amazon/chronos-3-{size}", device_map=device or _device(float64=True))
         self.batch = batch
 
     def predict(self, ctx: np.ndarray, h: int, covs: dict[str, np.ndarray] | None = None) -> np.ndarray:
