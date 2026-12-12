@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order-book valley</title>
+<style>
+  :root {
+    --bg: #0e1013; --panel: #15181d; --line: #262b33; --text: #e6e8eb; --muted: #8b93a0;
+    --bid: #2fb3a3; --ask: #e0913a; --mid: #f2f4f7; --fan: #a78bfa; --real: #f43f5e; --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 10px 16px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { font-size: 14px; margin: 0; font-weight: 600; letter-spacing: .01em; }
+  .sub { color: var(--muted); }
+  .ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button, select { background: #1d2128; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 10px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { border-color: #3a414c; }
+  button.primary { border-color: var(--fan); }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=range] { width: min(380px, 60vw); accent-color: var(--fan); }
+  main { display: grid; grid-template-rows: minmax(260px, 1.25fr) minmax(220px, 1fr); height: calc(100% - 96px); }
+  #three { position: relative; border-bottom: 1px solid var(--line); min-height: 0; }
+  #three canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #pane { position: relative; min-height: 0; }
+  #pane canvas { display: block; width: 100%; height: 100%; }
+  .legend { position: absolute; left: 12px; top: 10px; display: flex; gap: 14px; flex-wrap: wrap;
+    color: var(--muted); font-size: 12px; pointer-events: none; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  #readout { position: absolute; right: 12px; top: 10px; text-align: right; font-variant-numeric: tabular-nums;
+    color: var(--muted); font-size: 12px; pointer-events: none; white-space: pre; }
+  #readout b { color: var(--text); font-weight: 600; }
+  .hint { position: absolute; left: 12px; bottom: 8px; color: var(--muted); font-size: 11px; pointer-events: none; }
+  @media (max-width: 640px) { header { padding: 8px 16px; } main { height: auto; grid-template-rows: 320px 300px; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Order-book valley — pause, forecast, reveal</h1>
+    <div class="sub" id="meta">loading…</div>
+  </div>
+  <div class="ctrl">
+    <button id="play" class="primary" title="Space">▶ Play</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option>
+    </select>
+    <input id="scrub" type="range" min="0" max="1" value="0" aria-label="Time">
+    <button id="reveal" disabled title="R">Reveal +5 s</button>
+  </div>
+  <div class="ctrl">
+    <label class="sub" for="model">Forecast</label>
+    <select id="model"></select>
+    <select id="segment" aria-label="Segment"></select>
+  </div>
+</header>
+<main>
+  <div id="three">
+    <div class="legend">
+      <span><i class="sw" style="background:var(--bid)"></i>bid wall (cumulative BTC)</span>
+      <span><i class="sw" style="background:var(--ask)"></i>ask wall</span>
+      <span><i class="sw" style="background:var(--mid)"></i>mid</span>
+      <span><i class="sw" style="background:var(--fan)"></i>forecast (model belief)</span>
+    </div>
+    <div class="hint">drag to orbit · scroll to zoom · observed liquidity only up to the playhead</div>
+  </div>
+  <div id="pane">
+    <div id="readout"></div>
+    <div class="legend">heat = resting depth (observed) · violet whisker = model's 10–90 % / 30–70 % for mid at t+5 s · red = what happened</div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data/2026-12-08.js"></script>
+<script>
+(() => {
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const C = { bid: css('--bid'), ask: css('--ask'), mid: css('--mid'), fan: css('--fan'), real: css('--real'),
+              ok: css('--ok'), muted: css('--muted'), line: css('--line'), bg: css('--bg') };
+  const segs = window.VALLEY_SEGMENTS || {};
+  const segSel = document.getElementById('segment');
+  Object.keys(segs).forEach(k => segSel.add(new Option(k, k)));
+
+  let S, T, P, maxD, t = 0, playing = false, paused = true, revealed = false, acc = 0, model;
+  let W = 14; const D = 8, HGT = 3.2, WIN3 = 180, WIN_W = 11;   // 3-D extents; the 3-D view follows the last WIN3 seconds
+
+  // ---------- three.js scene ----------
+  const host = document.getElementById('three');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(new THREE.Color(C.bg));
+  host.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-6, 10, 8); scene.add(sun);
+  let surf, midLine, playhead, fanGroup, realLine;
+  const orbit = { az: -0.62, el: 0.52, r: 14.5 };
+  const target = new THREE.Vector3(W / 2, 0.4, D / 2);
+  function placeCamera() {
+    camera.position.set(target.x + orbit.r * Math.cos(orbit.el) * Math.sin(orbit.az),
+      target.y + orbit.r * Math.sin(orbit.el), target.z + orbit.r * Math.cos(orbit.el) * Math.cos(orbit.az));
+    camera.lookAt(target);
+  }
+  let drag = null;
+  renderer.domElement.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; renderer.domElement.setPointerCapture(e.pointerId); });
+  renderer.domElement.addEventListener('pointermove', e => {
+    if (!drag) return;
+    orbit.az -= (e.clientX - drag[0]) * 0.006; orbit.el = Math.max(0.08, Math.min(1.45, orbit.el + (e.clientY - drag[1]) * 0.005));
+    drag = [e.clientX, e.clientY]; placeCamera(); draw3();
+  });
+  renderer.domElement.addEventListener('pointerup', () => drag = null);
+  renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); orbit.r = Math.max(7, Math.min(45, orbit.r * (1 + e.deltaY * 0.001))); placeCamera(); draw3(); }, { passive: false });
+
+  const X = i => i / (T - 1) * W;
+  const Zp = p => (p - S.price_grid[0]) / (S.price_grid[P - 1] - S.price_grid[0]) * D;
+  const Hd = d => Math.sqrt(d / maxD) * HGT;
+
+  function buildScene() {
+    [surf, midLine, playhead, fanGroup, realLine].forEach(o => o && scene.remove(o));
+    const pos = new Float32Array(T * P * 3), col = new Float32Array(T * P * 3);
+    const cb = new THREE.Color(C.bid), ca = new THREE.Color(C.ask), floor = new THREE.Color('#1b2027');
+    for (let i = 0; i < T; i++) for (let j = 0; j < P; j++) {
+      const k = (i * P + j) * 3, d = S.depth[i][j], p = S.price_grid[j];
+      pos[k] = X(i); pos[k + 1] = Hd(d); pos[k + 2] = Zp(p);
+      const side = p >= S.ask[i] ? ca : p <= S.bid[i] ? cb : floor;
+      const c = floor.clone().lerp(side, Math.min(1, 0.25 + 0.75 * Math.sqrt(d / maxD)));
+      col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+    }
+    const idx = [];
+    for (let i = 0; i < T - 1; i++) for (let j = 0; j < P - 1; j++) {
+      const a = i * P + j, b = a + P;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    surf = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    scene.add(surf);
+    const mp = new Float32Array(T * 3);
+    for (let i = 0; i < T; i++) { mp[i * 3] = X(i); mp[i * 3 + 1] = 0.03; mp[i * 3 + 2] = Zp(S.mid[i]); }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+    midLine = new THREE.Line(mg, new THREE.LineBasicMaterial({ color: C.mid }));
+    scene.add(midLine);
+    const ph = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, D)]);
+    playhead = new THREE.Line(ph, new THREE.LineBasicMaterial({ color: C.muted }));
+    scene.add(playhead);
+  }
+
+  function update3() {
+    const shown = Math.max(1, Math.min(T - 1, t + (revealed ? S.horizon_s : 0)));
+    const i0 = Math.max(0, t - WIN3);
+    surf.geometry.setDrawRange(i0 * (P - 1) * 6, (shown - i0) * (P - 1) * 6);
+    midLine.geometry.setDrawRange(i0, shown - i0 + 1);
+    playhead.position.x = X(t);
+    target.x = X(t) - WIN_W * 0.4; placeCamera();
+    [fanGroup, realLine].forEach(o => o && scene.remove(o)); fanGroup = realLine = null;
+    if (!paused) return;
+    const q = fc(t); if (!q) return;
+    // Forecast drawn as thin dashed wire on the floor plane: never a surface, never wall-coloured.
+    fanGroup = new THREE.Group();
+    const m0 = S.mid[t], xt = X(t), xh = X(Math.min(T - 1, t + S.horizon_s));
+    const pr = bp => m0 * (1 + bp / 1e4);
+    const mat = new THREE.LineDashedMaterial({ color: C.fan, dashSize: 0.08, gapSize: 0.06 });
+    for (const k of [0, 2, 4, 6, 8]) {
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xt, 0.06, Zp(m0)), new THREE.Vector3(xh, 0.06, Zp(pr(q[k])))]);
+      const ln = new THREE.Line(geo, mat); ln.computeLineDistances(); fanGroup.add(ln);
+    }
+    const bar = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xh, 0.06, Zp(pr(q[0]))), new THREE.Vector3(xh, 0.06, Zp(pr(q[8])))]);
+    fanGroup.add(new THREE.Line(bar, new THREE.LineBasicMaterial({ color: C.fan })));
+    scene.add(fanGroup);
+    if (revealed) {
+      const pts = []; for (let i = t; i <= Math.min(T - 1, t + S.horizon_s); i++) pts.push(new THREE.Vector3(X(i), 0.09, Zp(S.mid[i])));
+      realLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: C.real }));
+      scene.add(realLine);
+    }
+  }
+  function draw3() { renderer.render(scene, camera); }
+
+  // ---------- 2-D price pane ----------
+  const paneHost = document.getElementById('pane');
+  const cv = document.createElement('canvas'); paneHost.prepend(cv);
+  const ctx = cv.getContext('2d');
+  const BACK = 120, FWD = 12;
+  let heatImg = null;
+  function buildHeat() {
+    // one pixel per (second, price row), coloured by side and depth
+    const off = document.createElement('canvas'); off.width = T; off.height = P;
+    const ictx = off.getContext('2d'), img = ictx.createImageData(T, P);
+    const cb = new THREE.Color(C.bid), ca = new THREE.Color(C.ask);
+    for (let i = 0; i < T; i++) for (let j = 0; j < P; j++) {
+      const d = S.depth[i][j], p = S.price_grid[j], side = p >= S.ask[i] ? ca : p <= S.bid[i] ? cb : null;
+      const o = ((P - 1 - j) * T + i) * 4, a = side ? Math.sqrt(d / maxD) : 0;
+      img.data[o] = side ? side.r * 255 : 0; img.data[o + 1] = side ? side.g * 255 : 0; img.data[o + 2] = side ? side.b * 255 : 0;
+      img.data[o + 3] = Math.round(a * 150);
+    }
+    ictx.putImageData(img, 0, 0); heatImg = off;
+  }
+  function draw2() {
+    const r = paneHost.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2);
+    cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = r.width, h = r.height, padL = 64, padR = 16, padT = 64, padB = 26;
+    ctx.clearRect(0, 0, w, h);
+    const i0 = Math.max(0, t - BACK), i1 = Math.min(T - 1, t + FWD);
+    const vis = [];
+    for (let i = i0; i <= Math.min(T - 1, t + (revealed ? S.horizon_s : 0)); i++) vis.push(S.mid[i]);
+    const q = paused ? fc(t) : null;
+    if (q) vis.push(S.mid[t] * (1 + q[0] / 1e4), S.mid[t] * (1 + q[8] / 1e4));
+    let lo = Math.min(...vis), hi = Math.max(...vis); const padP = Math.max((hi - lo) * 0.25, S.mid[t] * 2e-4);
+    lo -= padP; hi += padP;
+    const xs = i => padL + (i - (t - BACK)) / (BACK + FWD) * (w - padL - padR);
+    const ys = p => padT + (hi - p) / (hi - lo) * (h - padT - padB);
+    // heat: crop the precomputed image to the visible time/price window (observed part only)
+    ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, xs(t + (revealed ? S.horizon_s : 0)) - padL, h - padT - padB); ctx.clip();
+    const g0 = S.price_grid[0], g1 = S.price_grid[P - 1];
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(heatImg, 0, 0, T, P, xs(0), ys(g1), xs(T) - xs(0), ys(g0) - ys(g1));
+    ctx.restore();
+    // grid + axes
+    ctx.strokeStyle = C.line; ctx.fillStyle = C.muted; ctx.font = '11px ui-sans-serif, system-ui'; ctx.lineWidth = 1;
+    const step = niceStep((hi - lo) / 5);
+    for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) {
+      ctx.beginPath(); ctx.moveTo(padL, ys(p)); ctx.lineTo(w - padR, ys(p)); ctx.stroke();
+      ctx.fillText(p.toFixed(1), 6, ys(p) + 4);
+    }
+    ctx.beginPath(); ctx.moveTo(xs(t), padT); ctx.lineTo(xs(t), h - padB); ctx.stroke();
+    ctx.fillText('now', xs(t) - 10, h - 9); ctx.fillText('−' + BACK + ' s', padL, h - 9);
+    // touch + mid (observed)
+    const tEnd = Math.min(T - 1, t);
+    line(i0, tEnd, i => S.bid[i], C.bid, 1, xs, ys); line(i0, tEnd, i => S.ask[i], C.ask, 1, xs, ys);
+    line(i0, tEnd, i => S.mid[i], C.mid, 1.8, xs, ys);
+    // forecast: whisker at t+h only; nothing drawn for unestimated intermediate times
+    if (q) {
+      const m0 = S.mid[t], xh = xs(t + S.horizon_s), pr = k => ys(m0 * (1 + q[k] / 1e4));
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = C.fan; ctx.globalAlpha = 0.55;
+      for (const k of [0, 8]) { ctx.beginPath(); ctx.moveTo(xs(t), ys(m0)); ctx.lineTo(xh, pr(k)); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(167,139,250,0.18)'; ctx.fillRect(xh - 9, pr(8), 18, pr(0) - pr(8));
+      ctx.fillStyle = 'rgba(167,139,250,0.42)'; ctx.fillRect(xh - 9, pr(6), 18, pr(2) - pr(6));
+      ctx.strokeStyle = C.fan; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xh - 12, pr(4)); ctx.lineTo(xh + 12, pr(4)); ctx.stroke();
+      ctx.fillStyle = C.fan; ctx.fillText('t+' + S.horizon_s + ' s', xh - 14, Math.min(h - padB - 4, pr(0) + 14));
+      if (revealed) {
+        line(t, Math.min(T - 1, t + S.horizon_s), i => S.mid[i], C.real, 2.2, xs, ys);
+        const yEnd = S.mid[Math.min(T - 1, t + S.horizon_s)];
+        ctx.fillStyle = C.real; ctx.beginPath(); ctx.arc(xh, ys(yEnd), 4, 0, 7); ctx.fill();
+      }
+    }
+    readout(q);
+  }
+  function line(a, b, f, color, wdt, xs, ys) {
+    ctx.strokeStyle = color; ctx.lineWidth = wdt; ctx.beginPath();
+    for (let i = a; i <= b; i++) { const X1 = xs(i), Y1 = ys(f(i)); i === a ? ctx.moveTo(X1, Y1) : ctx.lineTo(X1, Y1); }
+    ctx.stroke();
+  }
+  function niceStep(x) { const e = Math.pow(10, Math.floor(Math.log10(x))); const f = x / e; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * e; }
+
+  const fc = i => { const q = S.forecasts_bp[model]?.[i]; return q && q.every(Number.isFinite) ? q : null; };
+  function readout(q) {
+    const ts = new Date(S.t0_ms + t * 1000).toISOString().slice(11, 19);
+    let s = `${S.day} ${ts} UTC   mid <b>${S.mid[t].toFixed(2)}</b>`;
+    if (q) {
+      s += `\n${model}: median ${fmt(q[4])} bp, 80 % [${fmt(q[0])}, ${fmt(q[8])}] bp`;
+      if (revealed) {
+        const real = 1e4 * (S.mid[Math.min(T - 1, t + S.horizon_s)] - S.mid[t]) / S.mid[t];
+        const inside = real >= q[0] && real <= q[8];
+        s += `\nactual ${fmt(real)} bp — <b style="color:${inside ? C.ok : C.real}">${inside ? 'inside' : 'outside'} 80 % band</b>`;
+      } else s += '\npress Reveal to see what happened';
+    } else s += paused ? '' : '\nplaying — pause to forecast';
+    document.getElementById('readout').innerHTML = s;
+  }
+  const fmt = x => (x >= 0 ? '+' : '') + x.toFixed(2);
+
+  // ---------- controls ----------
+  const playBtn = document.getElementById('play'), revealBtn = document.getElementById('reveal'), scrub = document.getElementById('scrub');
+  const modelSel = document.getElementById('model');
+  function setPlaying(p) {
+    playing = p; paused = !p; revealed = false;
+    playBtn.textContent = p ? '❚❚ Pause' : '▶ Play'; revealBtn.disabled = p || !fc(t);
+    refresh();
+  }
+  function refresh() { scrub.value = t; revealBtn.disabled = !paused || !fc(t) || revealed; update3(); draw3(); draw2(); }
+  playBtn.onclick = () => setPlaying(!playing);
+  revealBtn.onclick = () => { revealed = true; refresh(); };
+  scrub.oninput = () => { t = +scrub.value; revealed = false; if (playing) setPlaying(false); refresh(); };
+  modelSel.onchange = () => { model = modelSel.value; refresh(); };
+  segSel.onchange = () => load(segSel.value);
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+    if (e.key === 'r' && !revealBtn.disabled) revealBtn.onclick();
+    if (e.key === 'ArrowRight' && paused) { t = Math.min(T - 1 - S.horizon_s, t + 1); revealed = false; refresh(); }
+    if (e.key === 'ArrowLeft' && paused) { t = Math.max(0, t - 1); revealed = false; refresh(); }
+  });
+  let last = performance.now();
+  function loop(now) {
+    const dt = (now - last) / 1000; last = now;
+    if (playing) {
+      acc += dt * +document.getElementById('speed').value;
+      if (acc >= 1) { t = Math.min(T - 1 - S.horizon_s, t + Math.floor(acc)); acc %= 1; if (t >= T - 1 - S.horizon_s) setPlaying(false); else refresh(); }
+    }
+    requestAnimationFrame(loop);
+  }
+  function resize() {
+    const r = host.getBoundingClientRect(); renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); draw3(); draw2();
+  }
+  addEventListener('resize', resize);
+
+  function load(name) {
+    S = segs[name]; T = S.length; P = S.price_grid.length; W = WIN_W * (T - 1) / WIN3;
+    maxD = Math.max(...S.depth.map(r => Math.max(...r)));
+    modelSel.innerHTML = ''; Object.keys(S.forecasts_bp).forEach(k => modelSel.add(new Option(k, k)));
+    model = modelSel.value;
+    scrub.max = T - 1 - S.horizon_s; t = 150;
+    document.getElementById('meta').textContent =
+      `BTCUSDT spot · Bybit ob200 · ${S.day} (out-of-sample test day) · ${T} s · horizon ${S.horizon_s} s`;
+    buildScene(); buildHeat(); placeCamera(); resize(); setPlaying(false);
+  }
+  if (!Object.keys(segs).length) { document.getElementById('meta').textContent = 'no segment data — run experiments/export_valley.py'; return; }
+  load(Object.keys(segs)[0]);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
