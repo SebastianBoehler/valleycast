@@ -739,3 +739,28 @@ the Ferranti H100s (equal-information post-processing, matched context length, 1
 lagged known-future covariates, Chronos-2 LoRA fine-tuning with a depth placebo), registered
 before running; related-work section with verified citations; write-up rewrite after E12 and
 E14 main.
+
+## 2026-12-13 · E15 — simple published baselines (split R; descriptive, requested by the audit)
+`experiments/e15_simple_baselines.py --split r` → `results/e15_simple_baselines_r.json`. Same
+372 951 E08/E14 rows and 23 days; fitted on the 23 E08 fit days (linear QR early-stopped on the
+last 5 train days); day-weighted pinball.
+
+| Baseline | Pinball | Cov80 | Width80 | vs B0v | vs GBDT B1 |
+|---|---|---|---|---|---|
+| RW-Gauss (σ·Φ⁻¹, zero-shot) | 0.27075 | 0.779 | 1.88 | −2.04 % [−3.53, −0.91] 5/23 | −8.90 % |
+| B0v (σ × train z-quantiles) | 0.26535 | 0.788 | 1.97 | — | −6.72 % |
+| MP-RW (B0v + Stoikov micro-price offset) | 0.26536 | 0.789 | 1.97 | −0.006 % [−0.034, +0.014] | −6.73 % |
+| HAR-RW (HAR-style |y| regression scale) | 0.26380 | 0.789 | 1.96 | +0.58 % [+0.47, +0.73] 23/23 | −6.10 % |
+| LinQR (CKS OFI, imbalance, micro-price, flow, returns, spread) | 0.25829 | 0.791 | 1.78 | +2.66 % [+2.51, +2.82] 23/23 | −3.88 % |
+| LinQR-B1 (linear QR on the 32 B1 features) | 0.25562 | 0.795 | 1.95 | +3.67 % [+3.42, +3.95] 23/23 | −2.81 % |
+| GBDT B1 (E08 10-seed) | 0.24863 | 0.808 | 1.87 | +6.30 % | — |
+| GBDT B2n | 0.24804 | 0.807 | 1.85 | +6.52 % | +0.236 % |
+
+- The classic linear microstructure benchmark recovers 42 % of B1's skill over B0v; the same 32
+  features in a linear model recover 58 %; nonlinearity (GBDT) is worth the remaining ~2.6 pp.
+  The micro-price shift adds nothing at 5 s on BTC (one-tick spread almost always: the offset is
+  ≤ 0.006 bp). HAR scaling adds +0.6 %.
+- The Gaussian random walk loses 2 % to B0v: the empirical z-shape (zero atom, fat tails) is
+  worth that much on these rows.
+- Caveat: linear QR is fitted with full-batch Adam (3000 steps, early stopping every 100); it is a
+  baseline, not a tuned model.
