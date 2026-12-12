@@ -82,7 +82,10 @@ def main() -> None:
     b2n = feature_set_b2n(raw["train"])
     depth_cols = sorted((set(b2) | set(b2n)) - set(b1))
     assert not {"y", "z", "sigma"} & (set(b2) | set(b2n))
-    plac = {k: shift_by_day(v, depth_cols) for k, v in raw.items() if k != "fwd"}
+    # placebo donors: previous calendar day, across partition boundaries, never wrapping around
+    plac = {"train": shift_by_day(raw["train"], depth_cols),
+            "cal": shift_by_day(raw["cal"], depth_cols, prev=raw["train"]),
+            "test": shift_by_day(raw["test"], depth_cols, prev=raw["cal"])}
 
     def prep(df):
         return add_sigma(df).filter("valid")

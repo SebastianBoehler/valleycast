@@ -142,13 +142,16 @@ def compare(a: pl.DataFrame, b: pl.DataFrame) -> dict:
             "days": int(len(la))}
 
 
-def holm_lower(boots: dict[str, np.ndarray]) -> dict[str, float]:
-    """Holm step-down lower 95 % bounds: sort by one-sided bootstrap p, tighten alpha in order."""
+def holm(boots: dict[str, np.ndarray], alpha: float = 0.05) -> dict[str, dict]:
+    """Holm step-down on one-sided bootstrap p-values (H0: skill <= 0), stopping at the first
+    non-rejection; plus Bonferroni simultaneous lower bounds, reported separately."""
     p = {k: float(np.mean(b <= 0)) for k, b in boots.items()}
     order = sorted(p, key=p.get)
-    m, out = len(order), {}
+    m, out, stopped = len(order), {}, False
     for r, k in enumerate(order):
-        out[k] = float(np.quantile(boots[k], 0.05 / (m - r)))
+        stopped = stopped or p[k] > alpha / (m - r)
+        out[k] = {"p_one_sided": p[k], "holm_reject": not stopped,
+                  "bonferroni_lower": float(np.quantile(boots[k], alpha / m))}
     return out
 
 
@@ -203,11 +206,11 @@ def score() -> None:
         tests[var] = {}
         for c in comps:
             res = {k: compare(summ[(k, var)]["per_day"], summ[(c, var)]["per_day"]) for k in tsfm + [x for x in comps if x != c]}
-            lo = holm_lower({k: res[k]["boot"] for k in tsfm}) if tsfm else {}
+            hm = holm({k: res[k]["boot"] for k in tsfm}) if tsfm else {}
             tests[var][c] = {k: {"skill": r["skill"], "ci95": [float(np.quantile(r["boot"], 0.025)),
-                                 float(np.quantile(r["boot"], 0.975))], "holm_lower95": lo.get(k),
+                                 float(np.quantile(r["boot"], 0.975))], **hm.get(k, {}),
                                  "days_better": f"{r['days_better']}/{r['days']}"} for k, r in res.items()}
-    beats = {var: {c: [k for k in tsfm if (tests[var][c][k]["holm_lower95"] or -1) > 0
+    beats = {var: {c: [k for k in tsfm if tests[var][c][k]["holm_reject"]
                        and int(tests[var][c][k]["days_better"].split("/")[0]) >= 0.6 * len(test_days)]
                    for c in comps} for var in tests}
     result = {"meta": {"experiment": "e03_tsfm_panel", "prereg": "docs/prereg/2026-12-12-tsfm-panel.md",
@@ -229,7 +232,7 @@ def score() -> None:
         print(f"--- raw skill vs {c}")
         for k, r in sorted(tests["raw"][c].items(), key=lambda kv: -kv[1]["skill"]):
             print(f"{k:28s} {100 * r['skill']:+.3f}%  CI [{100 * r['ci95'][0]:+.3f}, {100 * r['ci95'][1]:+.3f}]  "
-                  f"holm-lo {r['holm_lower95'] and 100 * r['holm_lower95']}  days {r['days_better']}")
+                  f"holm {r.get('holm_reject')}  days {r['days_better']}")
     print("beats:", beats)
 
 

@@ -246,3 +246,29 @@ Script `experiments/e01_certify.py` → `results/e01_certification.{json,csv}`; 
   stays the pre-registered one; the relaxed rule is reported as a sensitivity.
 - The 1 s grid (`dataset.py`, used by E01 and the viewer) now uses the same 1 s stall rule
   as the update-anchored features (it used 2 s; E01 numbers were produced with 2 s).
+
+## 2026-12-12 · External referee reviews and corrections
+Two referees (GPT-6.3, Fable 5.2) reviewed the project as a paper. Both verdicts are reject as
+it stands. Reports: `docs/review/`; synthesis and plan: `docs/review/synthesis.md`.
+
+Defects confirmed and fixed:
+- **Placebo wraparound (erratum for E04 H1b/H2 and E02 placebo).** `gbdt.shift_by_day` was
+  cyclic within each partition. A partition's first day received that partition's *last* day,
+  so the first train day received a validation day and the first test day received the last
+  test day. The donor is now the previous calendar day, across partition boundaries and never
+  wrapping. The as-of join on ms-of-day lets train (2 s grid) donate to calibration (5 s grid).
+  The logged E04 placebo contrasts stand as originally computed. **E08 re-estimates them with
+  the corrected placebo and 10 seeds**, and E08 supersedes them.
+- **E07 amended before any fit** (prereg amendment 1):
+  - The placebo recomputes P from the previous day's perp stream against today's spot.
+  - There is one placebo per delay, and the delay verdict requires both comparisons.
+  - All models use common rows.
+  - B2nP vs B2n is added.
+  - The first run was stopped after feature construction.
+- **E03 multiplicity.** `holm_lower` was not a step-down procedure. It is replaced by Holm
+  rejection on one-sided bootstrap p-values plus separate Bonferroni lower bounds. The E03 panel
+  has not been finally scored yet.
+
+New pre-registered analysis: **E08** (`docs/prereg/2026-12-12-decomposition.md`) covers seed
+variance, scale vs direction, and stale-quote catch-up on R. It is not blind: R results have
+been seen. Its rules are fixed in advance.
