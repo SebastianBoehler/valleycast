@@ -168,12 +168,16 @@ bit-exact with the research pipeline, and a viewer.
   At 100 ms: −0.05 % [−0.16, +0.12]. E09's main-split replication: *pending*.
 
 ### 4.5 Foundation models (E01, E03)
-- **Zero-shot on price levels:** Chronos-2, Chronos-3-small, TimesFM-2.5 and TiRex all lose to
-  B0v, by 0.6–1.1 %, on 9–12 of 12 days. Their medians are worse than no change.
-- **On 5 s returns:** Chronos-2 beats B0v by +1.1 % (22/23 days on R).
-- **With B1/B2n covariates:** Chronos-2 beats B0v by +0.5–0.6 %.
-- No foundation-model configuration comes within 5 % of B1.
-- Remaining runs (Chronos-3-small/base, TiRex) and the Holm-corrected final scoring: *pending*.
+- **Zero-shot on price levels,** every model (Chronos-2, Chronos-3-small/base, TimesFM-2.5,
+  TiRex) loses to the volatility-scaled random walk B0v (−0.6 % to −3.5 %).
+- **On 5 s returns,** Chronos-3-base (+2.2 %), Chronos-3-small (+2.0 %) and Chronos-2 (+1.1 %)
+  beat B0v after Holm correction; TiRex and TimesFM-2.5 do not.
+- **With order-book covariates,** Chronos-3-base reaches +3.2 % over B0v (23/23 days), the best
+  foundation-model result, and depth covariates add +0.37 % to Chronos-3-small over top-of-book
+  covariates alone (23/23 days).
+- **No configuration beats B1 or B2n** under any calibration variant. The best is 3.1 % behind
+  B1 and worse on every test day: zero-shot models recover about half of B1's skill over the
+  random walk, and only when handed the order-book covariates that B1 is built from.
 
 ### 4.6 Forward confirmation (E12, *pending*)
 The registration was pushed before the first forward day (2026-12-14) existed.

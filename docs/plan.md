@@ -22,7 +22,7 @@ existing C++ market-making stack. Each stage has a gate. No live orders in this 
 
 ## In progress (2026-12-13)
 - E07 and E09 on the main split; E11 depth anatomy (`docs/prereg/2026-12-13-depth-anatomy.md`)
-- E3 remaining TSFM runs, then final Holm scoring
+- [x] E3 remaining TSFM runs (Ferranti H100) and final Holm scoring
 - **E12 forward confirmation** (`docs/prereg/2026-12-13-forward.md`): frozen models, first 28
   certified days from 2026-12-14; verdict at day 28 (earliest about mid-January 2027)
 - Open: economic utility (markouts / width at fixed coverage), idle-machine latency, HF release

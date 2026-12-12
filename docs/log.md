@@ -611,3 +611,45 @@ Contrasts (day bootstrap, 95 %):
 - Caveats: exploratory on split R, which has been used for many decisions; GBDT ensembles have 10
   seeds and neural ones 3 (favours GBDT). Needs main-split and forward confirmation before any
   claim; the DeepLOB B3 arms run on the Ferranti H100s.
+
+## 2026-12-13 · E03 — foundation-model panel, final (split R; prereg `2026-12-12-tsfm-panel.md`)
+`experiments/e03_tsfm_panel.py score` → `results/e03_tsfm_panel.json`. All 17 registered
+configurations are in. Chronos-2, TimesFM-2.5 and Chronos-3-small `ret5` ran on the M4 Max; the
+other 8 ran on Ferranti H100s (`scripts/slurm/e03_tsfm.sbatch`, 2–6 min per run; the cache files
+record the host). Same code and inputs on both. Batched ms/series therefore mixes hardware and is
+not a latency result; single-series latency comes from the local latency run.
+
+| Configuration | Pinball | Cov80 | Width80 | Skill vs B0v [95 %], days | Holm |
+|---|---|---|---|---|---|
+| B2n | 0.2606 | 0.799 | 1.86 | +6.24 % [+5.93, +6.61] 23/23 | — |
+| B1 | 0.2610 | 0.800 | 1.88 | +6.13 % [+5.82, +6.48] 23/23 | — |
+| **Chronos-3-base cov-b2n** | **0.2690** | 0.792 | 1.88 | **+3.24 %** [+2.90, +3.62] 23/23 | ✓ |
+| Chronos-3-small cov-b2n | 0.2709 | 0.802 | 2.03 | +2.56 % [+2.20, +2.91] 23/23 | ✓ |
+| Chronos-3-base ret5 | 0.2718 | 0.818 | 2.25 | +2.21 % [+1.91, +2.54] 23/23 | ✓ |
+| Chronos-3-small cov-b1 | 0.2719 | 0.806 | 2.08 | +2.20 % [+1.84, +2.56] 23/23 | ✓ |
+| Chronos-3-small ret5 | 0.2723 | 0.831 | 2.36 | +2.03 % [+1.69, +2.36] 23/23 | ✓ |
+| Chronos-2 ret5 | 0.2749 | 0.788 | 1.99 | +1.11 % [+0.67, +1.58] 22/23 | ✓ |
+| Chronos-2 cov-b2n | 0.2762 | 0.795 | 2.04 | +0.62 % [+0.12, +1.10] 14/23 | ✓ |
+| Chronos-2 cov-b1 | 0.2764 | 0.795 | 2.03 | +0.54 % [+0.05, +1.00] 12/23 | ✗ |
+| TiRex ret5 | 0.2777 | 0.770 | 1.91 | +0.07 % [−0.50, +0.64] 10/23 | ✗ |
+| B0v | 0.2779 | 0.782 | 1.97 | — | |
+| TimesFM-2.5 ret5 | 0.2790 | 0.760 | 1.77 | −0.41 % [−1.00, +0.18] 6/23 | ✗ |
+| TimesFM-2.5 level | 0.2795 | 0.765 | 1.93 | −0.60 % | ✗ |
+| TiRex level | 0.2804 | 0.769 | 2.03 | −0.97 % | ✗ |
+| Chronos-3-small level | 0.2836 | 0.837 | 2.59 | −2.21 % | ✗ |
+| Chronos-2 level | 0.2852 | 0.774 | 1.94 | −2.72 % | ✗ |
+| Chronos-3-base level | 0.2867 | 0.851 | 2.85 | −3.52 % | ✗ |
+
+- **Registered verdicts:** 7 configurations beat B0v (raw; Holm + ≥ 60 % of days), all Chronos
+  on returns or with covariates. **None beats B1 or B2n** under raw, frozen or rolling
+  calibration; the best (Chronos-3-base with depth covariates) is 3.1 % behind B1, worse on
+  23/23 days. The plan's "beat" claim fails; per the prereg we report the gap: zero-shot
+  foundation models recover about half of B1's skill over the random walk, and only when handed
+  order-book covariates.
+- Price-level inputs lose to B0v for every model; 5 s returns are the right input.
+- **Depth covariates help the foundation models too** (descriptive, paired day bootstrap):
+  Chronos-3-small cov-b2n vs cov-b1 +0.366 % [+0.307, +0.429] 23/23; Chronos-2 +0.087 %
+  [+0.022, +0.153] 18/23; Chronos-3-base cov-b2n vs ret5 +1.05 % 23/23. Larger and newer is better
+  (Chronos-3-base vs small on ret5 +0.19 %, 20/23).
+- TimesFM-2.5 covariates were not run: its covariate mode needs covariate values over the
+  forecast horizon, which would be look-ahead here.

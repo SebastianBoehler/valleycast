@@ -78,7 +78,7 @@ Split R is Sep–Oct 2026 (calm, 23 test days); the main split is Nov–Dec 2026
 | Is that BTC-specific? | No. It replicates with placebo control on ETH, SOL and DOGE, and reverses on ADA (4.4 bp tick) (E10). |
 | Does one model work across symbols? | Not without help. Pooling hurts the large-tick pairs. Leave-one-symbol-out models keep 43–98 % of own-symbol skill, falling with tick size (E10). |
 | Does the BTC perpetual lead spot? | Only within ≲ 100 ms, which exchange timestamps cannot separate from publication timing. At ≥ 250 ms it adds nothing beyond a strong spot model (E07, E09). |
-| Do time-series foundation models help? | Zero-shot on prices they lose to the random walk. The best (Chronos-2 on returns) is +1.1 %, still about 5 % behind B1 (E01, E03). |
+| Do time-series foundation models help? | Zero-shot on prices they lose to the random walk. On returns with order-book covariates the best (Chronos-3-base) beats it by +3.2 %, still 3.1 % behind B1 on every test day (E01, E03). |
 | Is it fast enough? | C++ book → B2n features → GBDT: p50 40 µs, p99 203 µs; bit-exact with Python (E05). |
 
 **Pending:** the depth-feature anatomy and causal-mask refit (E11); main-split replications of
