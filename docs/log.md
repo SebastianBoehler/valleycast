@@ -183,3 +183,66 @@ Reading
 - Forward day 2026-12-11: trades archive not yet published (404); not scored.
 - Plan consequence (per pre-registration): depth features move into the neural phase with the
   placebo kept as a gate, and the headline is regime-conditional, not universal.
+
+## 2026-12-12 — E04 robustness and the first forward day
+
+Script `experiments/e04_robustness.py` → `results/e04_robustness.json` (no refitting; per-day
+losses of the E04 forecasts). Raw variant.
+
+| comparison | split R: all days | R: leave-one-day-out range | main: all | main: leave-crash-out (Dec 3–5) |
+|---|---|---|---|---|
+| B1 vs B0v | +6.25 % | [+6.20, +6.31] % | +2.69 % | +3.38 % (crash days only +1.90 %) |
+| B2n vs B1 | +0.146 % | [+0.139, +0.163] % | +0.003 % | +0.005 % |
+| B2n vs B2n placebo | +0.253 % | [+0.248, +0.264] % | −0.014 % | +0.063 % |
+
+No single day drives either split. Forward day **2026-12-11** (published today; 17 154 valid
+origins, 5 s std 2.55 bp), descriptive only. With the main-split models: B1 vs B0v +3.04 %,
+B2n vs B1 +0.02 %, B2 vs B1 +0.03 %. With the R-split models: B1 vs B0v +5.48 %, B2n vs B1 −0.02 %.
+
+## 2026-12-12 — E05a: C++ engine, parity with the research pipeline
+
+`cpp/` (header-only C++20 + pybind11 module `vcengine`): ob200 book builder, streaming B1/B2n
+features (66), dependency-free LightGBM text-model evaluator. Script
+`experiments/e05_parity.py` → `results/e05_parity.json`, days 2026-10-04 (calm), 10-13 (feed
+stalls incl. a 14 s gap), 12-04 (crash), 12-11 (forward):
+
+- Book: every replayed row (ts, flags, top-10 prices/sizes, 7 depth bands) **bit-identical** to
+  `replay.py`. Matching the bands bit for bit needed numpy's pairwise summation in Python-dict
+  insertion order; plain sequential sums differed by ~1e-15 relative and flipped near-zero
+  splits on 3 of 14 547 origins (max 0.012 bp).
+- Features: no NaN mismatches; 99.6 % of values bit-equal, the rest differ at ~1e-14 (log/expm1).
+- Forecasts (E04 R-split B1 and B2n deciles, valid origins): max |C++ − Python| = **1.6e-13 bp**
+  over all four days. Pass (≤ 0.001 bp).
+- Tests: `tests/test_replay.py` now also checks C++ vs Python book equality and that features
+  are unchanged when every message after the origin is *perturbed* (not just deleted).
+
+## 2026-12-12 — E1: clock and depth-band certification (102 days)
+
+Script `experiments/e01_certify.py` → `results/e01_certification.{json,csv}`; follow-up
+`experiments/e01_mask_sensitivity.py` → `results/e01_mask_sensitivity.json`.
+
+- Integrity: SHA-256 manifests verified on all 102 days; **0 update-id gaps, 0 crossed books**.
+- **Depth bands are censored by the feed.** ob200 shows ≤ 200 levels per side, which reaches
+  only ~8–16 bp from the mid (1st percentile per day). Share of book messages where a band is
+  wider than the visible book (mean over days / worst day): 1 bp 0/0, 2 bp 0/0, 5 bp 0.05/5.6 %,
+  10 bp 3.4/16.6 %, 25 bp 78/100 %, 50 bp 97/100 %, 100 bp 99.9/100 %. The 25–100 bp bands are
+  therefore "everything shown", not depth at that distance. No model uses them (features use
+  1/2/5 bp). The viewer drew them as plateaus; it now collapses censored bands onto the deepest
+  visible level and renders everything beyond as hatched "unobserved".
+- **The > 1 s stall rule masks quiet periods, not just broken feed.** 27 days exceed the
+  pre-set < 5 % masked-origin gate (worst 2026-09-12, 42 %), almost all weekends. Of the 2 835
+  gaps > 1 s on R test days, only 134 had a trade printed inside the gap; the rest are ~1.1 s
+  stretches where nothing in the top 200 levels changed. Relaxed rule (stall = gap > 2.5 s, or
+  > 1 s with a trade inside) → worst test day 1.9 % (R) / 1.0 % (main) masked, i.e. passes.
+- Re-scoring the saved E04 models under the relaxed rule (no refit):
+
+| split | rows strict → relaxed | B1 vs B0v strict / relaxed | B2n vs B1 strict / relaxed | quiet-only rows: B1 vs B0v, B2n vs B1 |
+|---|---|---|---|---|
+| R | 372 951 → 395 469 | +6.25 % / +6.29 % | +0.146 % / +0.146 % (22/23 days) | +7.9 % [+7.0, +9.0]; +0.12 % [−0.00, +0.24] |
+| main | 204 712 → 206 900 | +2.69 % / +2.69 % | +0.003 % / +0.005 % | +2.7 %; +0.47 % [+0.06, +0.81] (2 188 rows) |
+
+  Headline results do not depend on the mask. In the quiet rows (5 s std 0.53 bp) B1's 80 %
+  intervals over-cover (0.875): the models never saw quiet rows in training. The strict rule
+  stays the pre-registered one; the relaxed rule is reported as a sensitivity.
+- The 1 s grid (`dataset.py`, used by E01 and the viewer) now uses the same 1 s stall rule
+  as the update-anchored features (it used 2 s; E01 numbers were produced with 2 s).
