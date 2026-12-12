@@ -13,7 +13,7 @@ import argparse
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +23,7 @@ from valleycast import perp, splits
 from valleycast.baselines import apply_scale, conformal_scale
 from valleycast.download import day_dir
 from valleycast.features import add_sigma, build, feature_set_b2n, feature_sets, scoring_origins
-from valleycast.gbdt import fit_quantiles, predict, shift_by_day
+from valleycast.gbdt import fit_quantiles, predict
 from valleycast.metrics import QUANTILES, summarize
 
 DATA = Path("data")
@@ -36,26 +36,40 @@ N_BOOT, SEED = 4000, 0
 SPOT_COLS = ["ts", "mid", "ret_1s", "ret_5s", "ret_30s", "rv_30s"]
 
 
-def _feat_one(kind: str, day: date) -> str:
-    path = FEAT / kind / f"{day.isoformat()}.parquet"
-    if path.exists():
-        return str(day)
-    spot = pl.read_parquet(E04 / kind / f"{day.isoformat()}.parquet", columns=SPOT_COLS)
-    up, tr = perp.load(DATA, "BTCUSDT", day)
+DAY_MS = 86_400_000
+
+
+def _perp_block(spot: pl.DataFrame, up: pl.DataFrame, tr: pl.DataFrame) -> pl.DataFrame:
     parts = []
     for D in DELAYS:
         f = perp.features(spot, up, tr, D).select("ts", *perp.FEATURES, "valid_p")
-        parts.append(f.rename({c: f"{c}@{D}" for c in [*perp.FEATURES, "valid_p"]}).drop("ts") if parts else
-                     f.rename({c: f"{c}@{D}" for c in [*perp.FEATURES, "valid_p"]}))
-    out = pl.concat(parts, how="horizontal")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    out.write_parquet(path)
+        f = f.rename({c: f"{c}@{D}" for c in [*perp.FEATURES, "valid_p"]})
+        parts.append(f.drop("ts") if parts else f)
+    return pl.concat(parts, how="horizontal")
+
+
+def _feat_one(kind: str, day: date) -> str:
+    """Real P (same-day perp stream) and placebo P (previous calendar day's perp stream, shifted by
+    +24 h, against today's spot: mixed spot/perp features are recomputed, not copied)."""
+    spot = None
+    for tag, src_day, shift in (("", day, 0), ("_plac", day - timedelta(days=1), DAY_MS)):
+        path = FEAT / f"{kind}{tag}" / f"{day.isoformat()}.parquet"
+        if path.exists() or not (day_dir(DATA, "BTCUSDT", src_day, "linear") / "manifest.json").exists():
+            continue
+        if spot is None:
+            spot = pl.read_parquet(E04 / kind / f"{day.isoformat()}.parquet", columns=SPOT_COLS)
+        up, tr = perp.load(DATA, "BTCUSDT", src_day)
+        if shift:
+            up, tr = up.with_columns(pl.col("ts") + shift), tr.with_columns(pl.col("ts") + shift)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _perp_block(spot, up, tr).write_parquet(path)
     return str(day)
 
 
-def load(kind: str, days: list[date]) -> pl.DataFrame:
+def load(kind: str, days: list[date], tag: str = "") -> pl.DataFrame:
+    days = [d for d in days if (FEAT / f"{kind}{tag}" / f"{d.isoformat()}.parquet").exists()]
     spot = pl.concat([pl.read_parquet(E04 / kind / f"{d.isoformat()}.parquet") for d in days])
-    p = pl.concat([pl.read_parquet(FEAT / kind / f"{d.isoformat()}.parquet") for d in days])
+    p = pl.concat([pl.read_parquet(FEAT / f"{kind}{tag}" / f"{d.isoformat()}.parquet") for d in days])
     assert spot["ts"].equals(p["ts"])
     return pl.concat([spot, p.drop("ts")], how="horizontal")
 
@@ -94,21 +108,27 @@ def main() -> None:
     raw = {"train": load("train", TR), "cal": load("score", CA), "test": load("score", TE)}
     if FW:
         raw["fwd"] = load("score", FW)
+    plac = {k: load(kind, days, "_plac") for k, kind, days in (("train", "train", TR), ("cal", "score", CA),
+                                                               ("test", "score", TE))}
     b1, _ = feature_sets(raw["train"].select([c for c in raw["train"].columns if "@" not in c]))
     b2n = feature_set_b2n(raw["train"].select([c for c in raw["train"].columns if "@" not in c]))
     P = lambda D: [f"{c}@{D}" for c in perp.FEATURES]  # noqa: E731
-    sets = {"B1": b1, "B1P": b1 + P(PRIMARY_D), "B2nP": b2n + P(PRIMARY_D),
+    sets = {"B1": b1, "B2n": b2n, "B1P": b1 + P(PRIMARY_D), "B2nP": b2n + P(PRIMARY_D),
             **{f"B1P@{D}": b1 + P(D) for D in DELAYS if D != PRIMARY_D}}
     for cols in sets.values():
         assert not {"y", "z", "sigma"} & set(cols)
-    plac = {k: shift_by_day(v, P(PRIMARY_D)) for k, v in raw.items() if k != "fwd"}
 
-    mask = pl.col("valid") & pl.all_horizontal([pl.col(f"valid_p@{D}") for D in DELAYS])
-    real = {k: add_sigma(v).filter(mask) for k, v in raw.items()}
-    plac = {k: add_sigma(v).filter(mask) for k, v in plac.items()}
-    for k in plac:
+    # one row set for every model: E04-valid, real perp valid and placebo perp valid at every delay
+    vp = pl.all_horizontal([pl.col(f"valid_p@{D}") for D in DELAYS])
+    keep = {k: plac[k].filter(vp).select("ts") for k in plac}
+    real = {k: add_sigma(v).filter(pl.col("valid") & vp) for k, v in raw.items()}
+    for k in keep:
+        real[k] = real[k].join(keep[k], on="ts", how="semi")
+        plac[k] = add_sigma(plac[k]).join(real[k].select("ts"), on="ts", how="semi")
+    for k in ("cal", "test"):
         assert real[k]["ts"].equals(plac[k]["ts"])
-    print({k: v.height for k, v in real.items()}, "rows (E04-valid and perp-valid at every delay)", flush=True)
+    print({k: v.height for k, v in real.items()}, "rows (E04-valid, real and placebo perp valid at every delay);",
+          f"placebo train {plac['train'].height} (first day only if its previous perp day exists)", flush=True)
 
     val_days = {d.isoformat() for d in TR[-5:]}
     split_fit = lambda df: (df.filter(~pl.col("day").is_in(val_days)), df.filter(pl.col("day").is_in(val_days)))  # noqa: E731
@@ -116,7 +136,8 @@ def main() -> None:
     zq = np.quantile(real["train"]["z"].to_numpy(), QUANTILES)
     preds = {"B0v": {k: real[k]["sigma"].to_numpy()[:, None] * zq for k in targets}}
     iters, imp = {}, {}
-    runs = [(n, c, real) for n, c in sets.items()] + [("B1P-p", sets["B1P"], plac)]
+    runs = [(n, c, real) for n, c in sets.items()] + [
+        ("B1P-p" if D == PRIMARY_D else f"B1P-p@{D}", b1 + P(D), plac) for D in DELAYS]
     for name, cols, src in runs:
         t = time.perf_counter()
         fit, val = split_fit(src["train"])
@@ -138,16 +159,22 @@ def main() -> None:
         qr = np.sort(p["test"], axis=1)
         summ[(name, "raw")] = summarize(name, y_test, qr, days)
         summ[(name, "cal")] = summarize(name, y_test, apply_scale(qr, conformal_scale(y_cal, np.sort(p["cal"], axis=1))), days)
+    pd_ = lambda D: "B1P" if D == PRIMARY_D else f"B1P@{D}"  # noqa: E731
+    pp_ = lambda D: "B1P-p" if D == PRIMARY_D else f"B1P-p@{D}"  # noqa: E731
     pairs = {"H3a: B1P vs B1": ("B1P", "B1"), "H3b: B1P vs B1P-p": ("B1P", "B1P-p"), "H4: B2nP vs B1P": ("B2nP", "B1P"),
-             "B1 vs B0v": ("B1", "B0v"), "B1P-p vs B1": ("B1P-p", "B1"),
-             **{f"delay {D} ms: B1P vs B1": (f"B1P@{D}" if D != PRIMARY_D else "B1P", "B1") for D in DELAYS}}
+             "B1 vs B0v": ("B1", "B0v"), "B1P-p vs B1": ("B1P-p", "B1"), "B2n vs B1": ("B2n", "B1"),
+             "B2nP vs B2n": ("B2nP", "B2n"),
+             **{f"delay {D} ms: B1P vs B1": (pd_(D), "B1") for D in DELAYS},
+             **{f"delay {D} ms: B1P vs placebo": (pd_(D), pp_(D)) for D in DELAYS}}
     tests = {v: {k: compare(summ[(x, v)]["per_day"], summ[(y, v)]["per_day"]) for k, (x, y) in pairs.items()}
              for v in ("raw", "cal")}
     ok = lambda r: r["ci95"][0] > 0 and r["days_better"] >= 0.6 * r["days"]  # noqa: E731
+    passes = lambda t, D: ok(t[f"delay {D} ms: B1P vs B1"]) and ok(t[f"delay {D} ms: B1P vs placebo"])  # noqa: E731
     verdict = {v: {"H3": ok(t["H3a: B1P vs B1"]) and ok(t["H3b: B1P vs B1P-p"]),
                    "H3_material": ok(t["H3a: B1P vs B1"]) and ok(t["H3b: B1P vs B1P-p"]) and t["H3a: B1P vs B1"]["skill"] >= 0.01,
                    "H4": ok(t["H4: B2nP vs B1P"]),
-                   "max_delay_ms_passing": max([D for D in DELAYS if ok(t[f"delay {D} ms: B1P vs B1"])], default=None)}
+                   "delays_passing_H3_rule_ms": [D for D in DELAYS if passes(t, D)],
+                   "max_delay_ms_passing": max([D for D in DELAYS if passes(t, D)], default=None)}
                for v, t in tests.items()}
     table = [{"model": n, "variant": v, "pinball": round(s["pinball"], 4), "cov80": round(s["cov80"], 3),
               "width80": round(s["width80"], 3)} for (n, v), s in summ.items()]
@@ -155,7 +182,8 @@ def main() -> None:
                        "stamp": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"), "primary_delay_ms": PRIMARY_D,
                        "delays_ms": list(DELAYS), "rows": {k: v.height for k, v in real.items()},
                        "n_features": {k: len(v) for k, v in sets.items()}, "best_iterations": iters,
-                       "mask": "E04 valid AND perp valid (no reset/gap/>1 s stall in [q-60 s, q]) at every delay"},
+                       "mask": "E04 valid AND real and placebo perp valid (no reset/gap/>1 s stall in [q-60 s, q]) at every delay",
+                       "placebo": "previous calendar day perp stream shifted +24 h, P recomputed against today's spot, one placebo per delay"},
               "table": table, "tests": tests, "verdict": verdict, "B1P_gain_importance_top20": imp}
     if "fwd" in real:
         yf, dfw = real["fwd"]["y"].to_numpy(), real["fwd"]["day"].to_numpy()
