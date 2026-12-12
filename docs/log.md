@@ -833,3 +833,30 @@ supplies every component not taken from the model; Shapley values average over a
 - Seed-ensemble growth visible in the log: the tod contrasts tighten from 1 to 3 seeds (e.g.
   hyb_L1_tod vs hyb_L1 −0.235 % → −0.067 % → +0.049 %); single-seed neural contrasts are not
   reliable at this effect size, which is why every neural claim uses ≥ 3 seeds.
+
+## 2026-12-13 · E14 B3 — DeepLOB on the raw book (split R; exploratory; 3 seeds; Ferranti H100)
+`experiments/e14_seq.py` arms dlob_* (DeepLOB conv/inception/LSTM, 40 book channels in DeepLOB
+order + 4 flow channels before the LSTM, 9 non-crossing deciles, no hand features) →
+`results/e14_seq.json`.
+
+| Arm | Pinball | vs B0v | vs GBDT B1 |
+|---|---|---|---|
+| hyb_full (B1 MLP + raw-book transformer) | 0.24698 | +6.92 % | +0.663 % |
+| gbdt_B2n | 0.24804 | +6.52 % | +0.236 % |
+| gbdt_B1 | 0.24863 | +6.30 % | — |
+| **dlob_full** | 0.24917 | +6.10 % [+5.87, +6.36] 23/23 | −0.216 % [−0.326, −0.107] 5/23 |
+| dlob_plac (previous-day depth) | 0.24984 | +5.84 % | −0.488 % |
+| dlob_touch (depth channels zeroed) | 0.25722 | +3.06 % | −3.456 % |
+
+- **The published deep baseline B3 is not better than GBDT on hand features** (−0.22 % vs B1,
+  −0.45 % vs B2n), consistent with Wang (2025) on Bybit BTC/USDT and with LOBCAST. The hybrid
+  beats DeepLOB by +0.88 % [+0.78, +0.98] 23/23.
+- **Depth vs placebo inside DeepLOB: +0.271 % [+0.200, +0.349] 22/23** — the fourth model family
+  (GBDT +0.24 %, MLP +0.18 %, raw-book transformer +0.33 %, DeepLOB +0.27 %) with the same
+  answer.
+- **Removal ablation vs placebo, a methodological point.** Zeroing DeepLOB's depth channels costs
+  3.13 % — ten times the placebo contrast — because a model whose convolutions are built across
+  ten levels is broken, not merely deprived of information, when nine of them are zero. The
+  placebo keeps the input distribution and only breaks the timing, so it measures information,
+  not architecture damage. (For the transformer, removal and placebo agree: +0.25 % vs +0.33 %.)
+  Removal ablations of depth in LOB deep-learning papers can therefore overstate depth's value.
