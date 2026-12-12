@@ -15,10 +15,12 @@ EARLY_STOP = 100
 
 
 def fit_quantiles(tr: pl.DataFrame, va: pl.DataFrame, cols: list[str], target: str, levels,
-                  seed: int | None = None, weight: str | None = None) -> list[lgb.Booster]:
+                  seed: int | None = None, weight: str | None = None, params: dict | None = None) -> list[lgb.Booster]:
     """One LightGBM quantile model per level; `weight` names an optional row-weight column (train and
-    validation alike, so early stopping uses the same weighted loss)."""
+    validation alike, so early stopping uses the same weighted loss). `params` overrides PARAMS
+    (hyperparameter ablations only)."""
     extra = {} if seed is None else {"seed": int(seed)}
+    extra.update(params or {})
     Xtr, Xva = tr.select(cols).to_numpy(), va.select(cols).to_numpy()
     wtr = None if weight is None else tr[weight].to_numpy()
     wva = None if weight is None else va[weight].to_numpy()

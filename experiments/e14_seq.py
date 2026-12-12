@@ -79,6 +79,12 @@ ARMS = {
     "dlob_full": {"seq": "full", "enc": "deeplob"}, "dlob_touch": {"seq": "touch", "enc": "deeplob"},
     "dlob_plac": {"seq": "placebo", "enc": "deeplob"},
 }
+# E17 ablations of the hybrid's own settings (docs/prereg/2026-12-13-ablations.md): each setting
+# with all channels (full) and with depth zeroed (L1), so the depth gain is measured per setting.
+for _s, _kw in {"T1": {"T": 1}, "T20": {"T": 20}, "T300": {"T": 300}, "d32": {"d": 32}, "d128": {"d": 128},
+                "notr": {"drop": [41, 42]}}.items():
+    ARMS[f"hyb_full_{_s}"] = {"tab": "B1", "seq": "full", **_kw}
+    ARMS[f"hyb_L1_{_s}"] = {"tab": "B1", "seq": "touch", **_kw}
 QT = torch.tensor(QUANTILES, dtype=torch.float32)
 dev = torch.device("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
 
@@ -141,8 +147,8 @@ class Grid:
         self.sd = torch.tensor(np.nanstd(s, 0) + 1e-3, device=dev)
         self.off = np.arange(-T + 1, 1)
 
-    def windows(self, g: np.ndarray, mode: str, extra: int = 0) -> torch.Tensor:
-        idx = g[:, None] + np.arange(-T + 1, 1 + extra)
+    def windows(self, g: np.ndarray, mode: str, extra: int = 0, length: int = T, drop: tuple = ()) -> torch.Tensor:
+        idx = g[:, None] + np.arange(-length + 1, 1 + extra)
         assert idx.min() >= (STEPS if mode == "placebo" else 0) and idx.max() < len(self.big)
         x = self.big[idx]
         if mode == "placebo":
@@ -152,6 +158,8 @@ class Grid:
         x = torch.nan_to_num((x - self.mu) / self.sd)
         if mode == "touch":
             x[:, :, DEPTH_CH] = 0.0
+        if drop:
+            x[:, :, list(drop)] = 0.0
         return x
 
 
@@ -214,11 +222,11 @@ class DeepLOB(nn.Module):
 
 
 class Net(nn.Module):
-    def __init__(self, n_tab: int, seq: bool, enc: str = "tf"):
+    def __init__(self, n_tab: int, seq: bool, enc: str = "tf", d: int = 64, layers: int = 3, length: int = T):
         super().__init__()
         self.tab = nn.Sequential(nn.Linear(n_tab, 128), nn.GELU(), nn.Linear(128, 64)) if n_tab else None
-        self.enc = (DeepLOB() if enc == "deeplob" else Enc()) if seq else None
-        din = (64 if n_tab else 0) + (64 if seq else 0)
+        self.enc = (DeepLOB() if enc == "deeplob" else Enc(d=d, layers=layers, length=length)) if seq else None
+        din = (64 if n_tab else 0) + ((64 if enc == "deeplob" else d) if seq else 0)
         self.head = nn.Sequential(nn.Linear(din, 128), nn.GELU(), nn.Dropout(0.1), nn.Linear(128, 128), nn.GELU(),
                                   nn.Linear(128, 9))
 
@@ -309,7 +317,9 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
     TB = {k: tab(v) for k, v in parts.items()}
     Z = {k: torch.tensor(np.clip(v["z"].to_numpy(), -50, 50).astype(np.float32), device=dev) for k, v in parts.items()}
     G = {k: gidx(v) for k, v in parts.items()} if cfg.get("seq") else None
-    net = Net(len(cols), bool(cfg.get("seq")), cfg.get("enc", "tf")).to(dev)
+    TL, drop = cfg.get("T", T), tuple(cfg.get("drop", ()))
+    net = Net(len(cols), bool(cfg.get("seq")), cfg.get("enc", "tf"), d=cfg.get("d", 64), layers=cfg.get("layers", 3),
+              length=TL).to(dev)
     enc_lr = 1e-3
     if cfg.get("pretrain"):
         net.enc.load_state_dict(pretrain(cfg["pretrain"], grid))
@@ -325,7 +335,7 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
         with torch.no_grad():
             for i in range(0, len(Z[k]), 4096):
                 sl = slice(i, i + 4096)
-                x = grid.windows(G[k][sl], cfg["seq"]) if G else None
+                x = grid.windows(G[k][sl], cfg["seq"], length=TL, drop=drop) if G else None
                 out.append(net(TB[k][sl], x))
         net.train()
         return torch.cat(out)
@@ -337,7 +347,7 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
         perm = rng.permutation(n)
         for i in range(0, n - bs + 1, bs):
             b = perm[i:i + bs]
-            x = grid.windows(G["fit"][b], cfg["seq"]) if G else None
+            x = grid.windows(G["fit"][b], cfg["seq"], length=TL, drop=drop) if G else None
             loss = pinball_t(Z["fit"][b], net(TB["fit"][b], x))
             opt.zero_grad()
             loss.backward()
@@ -434,6 +444,8 @@ def summarize(R: dict) -> None:
         ("hyb_full_tod", "hyb_plac_tod"), ("hyb_full_tod", "hyb_L1_tod"), ("mlp_B1_tod", "mlp_B1"),
         ("hyb_full_tod", "gbdt_B2n"), ("gbdt_B2n", "gbdt_B2n-p"), ("dlob_full", "dlob_touch"), ("dlob_full", "dlob_plac"),
         ("dlob_plac", "dlob_touch"), ("dlob_full", "gbdt_B2n"), ("hyb_full", "dlob_full")]
+    for _s in ("T1", "T20", "T300", "d32", "d128", "notr"):  # E17: depth gain per setting, setting vs default
+        pairs += [(f"hyb_full_{_s}", f"hyb_L1_{_s}"), (f"hyb_full_{_s}", "hyb_full"), (f"hyb_L1_{_s}", "hyb_L1")]
     res = {"meta": {"experiment": "e14_seq", "exploratory": True, "split": SPLIT, "seeds_per_arm": seeds_done,
                     "T_steps": T, "rows_test": te.height},
            "pinball": {k: float(v.mean()) for k, v in L.items()},
