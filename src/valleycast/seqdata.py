@@ -38,13 +38,8 @@ def grid_path(root: Path, symbol: str, day: date) -> Path:
     return root / "seq" / symbol / f"{day.isoformat()}.npy"
 
 
-def build_day(root: Path, symbol: str, day: date) -> Path:
-    out = grid_path(root, symbol, day)
-    if out.exists():
-        return out
-    tick = tick_size(root, symbol)
-    cols = ["ts", "mid"] + [f"{s}_{x}_{k}" for s in ("bid", "ask") for x in ("px", "sz") for k in range(10)]
-    b = pl.read_parquet(book_path(root, symbol, day), columns=cols)
+def build_arrays(b: pl.DataFrame, t: pl.DataFrame, day: date, tick: float) -> np.ndarray:
+    """Grid tensor (STEPS, C) from a day's replayed book `b` and trades `t` (timestamp, side, volume)."""
     ts = b["ts"].to_numpy()
     start = day_start_ms(day)
     g = start + STEP_MS * np.arange(STEPS, dtype=np.int64)
@@ -62,8 +57,6 @@ def build_day(root: Path, symbol: str, day: date) -> Path:
     r[1:] = 1e4 * np.diff(np.log(mid))
     X[:, 40] = np.clip(r, -50, 50)
     X[:, 43] = np.log1p(np.clip(g - ts[i], 0, None))
-    t = pl.read_csv(root / "raw" / "bybit_spot" / symbol / day.isoformat() / "trades.csv.gz",
-                    columns=["timestamp", "side", "volume"])
     tt = t["timestamp"].cast(pl.Int64).to_numpy()
     sv = np.where(t["side"].to_numpy() == "buy", 1.0, -1.0) * t["volume"].to_numpy()
     k = np.ceil((tt - start) / STEP_MS).astype(np.int64)  # trade at ts in (g - 100, g] -> step of g
@@ -73,6 +66,25 @@ def build_day(root: Path, symbol: str, day: date) -> Path:
     X[:, 41] = np.sign(vol) * np.log1p(np.abs(vol))
     X[:, 42] = np.log1p(cnt)
     X[~ok] = np.nan
+    return X
+
+
+BOOK_COLS = ["ts", "mid"] + [f"{s}_{x}_{k}" for s in ("bid", "ask") for x in ("px", "sz") for k in range(10)]
+
+
+def load_inputs(root: Path, symbol: str, day: date) -> tuple[pl.DataFrame, pl.DataFrame]:
+    b = pl.read_parquet(book_path(root, symbol, day), columns=BOOK_COLS)
+    t = pl.read_csv(root / "raw" / "bybit_spot" / symbol / day.isoformat() / "trades.csv.gz",
+                    columns=["timestamp", "side", "volume"])
+    return b, t
+
+
+def build_day(root: Path, symbol: str, day: date) -> Path:
+    out = grid_path(root, symbol, day)
+    if out.exists():
+        return out
+    b, t = load_inputs(root, symbol, day)
+    X = build_arrays(b, t, day, tick_size(root, symbol))
     out.parent.mkdir(parents=True, exist_ok=True)
     np.save(out, X.astype(np.float16))
     return out
