@@ -1,46 +1,60 @@
 # Plan
 
-Ambition: a result credible enough to show quant researchers, a model card + weights on
-Hugging Face, and — only if a robust signal survives — a separate execution study to see
-whether any of it survives fees and latency. Each stage has a gate; we don't skip gates.
+Decisions behind this plan: [docs/debate/synthesis.md](debate/synthesis.md).
 
-## M0 — data you can trust (current)
-- [x] Bybit spot ob200 + trades downloader with SHA-256 manifests
-- [x] Deterministic replay → top-10 levels + cumulative depth bands, QA flags
-- [ ] Validate one day end to end: reset handling, gaps, spread/mid sanity vs. trades
-- [ ] Download ~30–45 consecutive days; QA table per day
+Ambition: a result credible to quant researchers, a released model plus evaluator on Hugging
+Face, and — if a robust signal survives — an execution study on BTCUSDT perps through the
+existing C++ market-making stack. Each stage has a gate. No live orders in this sprint.
 
-**Gate:** replayed mid agrees with trade prices (trades fall inside [bid, ask] at the prior
-book state for > 99 % of prints), no unexplained gaps.
+## Done
+- [x] Bybit spot ob200 + trades downloader with SHA-256 manifests; 45 days (Oct 27 – Dec 10)
+- [x] Deterministic replay → top-10 levels + depth bands + QA; 1 s grid with labels/validity
+- [x] Zero-shot TSFM harness (Chronos-2, Chronos-3, TimesFM-2.5, TiRex) with leak check
+- [x] Valley viewer v0 (3-D walls + 2-D heatmap pane, pause → forecast → reveal)
+- [x] Two-round architecture debate
 
-## M1 — dataset and baselines
-- [ ] Event-time feature builder sampled on a fixed clock (e.g. every 100 ms), label = mid(t+5 s) − mid(t) in bp
-- [ ] Stale-segment masking; day-level split (e.g. 28 train / 5 calibrate / 10 test)
-- [ ] B0 no-change + empirical quantiles (unconditional and volatility-scaled)
-- [ ] B1 vs B2 with LightGBM quantile regression (same hyper-parameters, same days)
-- [ ] Conformal / quantile recalibration on the calibration days only
-- [ ] Results table: pinball loss, 80 % coverage/width, per-day skill, bootstrap CIs over days
+## E1 — certify the study clock
+- Mask resets/gaps and any >1 s stall from context start to label resolution (currently 2 s)
+- Shared scoring origins: one per 5 s block, 100 ms phase cycling; update-anchored features
+- Invariance test: forecasts unchanged when messages after the origin are perturbed
+- Band-censoring audit: visible reach per side per row; mask bands beyond reach
+- **Pass:** hashes verified, zero unexplained integrity failures, < 5 % rows masked per day
 
-**Gate:** B2 beats B1 on pinball loss with a day-bootstrap CI excluding zero and on most days.
-If not, that's the finding — write it up honestly.
+## E2 — baseline ladder and depth test (headline)
+- B0 (unconditional), B0v (vol-scaled), B0s (scale-only: vol/spread/touch/intensity)
+- GBDT quantile B1 vs B2, target y/σ; ablations B2a (ranks 2–10), B2b (1–5 bp bands); placebo
+  B2 with depth shifted by one day; 5 s primary, 1 s and 30 s secondary
+- Frozen calibration (headline) + rolling recalibration (secondary)
+- **Detectable:** paired day-block CI excludes 0, ≥ 8/12 days, survives leave-one-day-out and
+  leave-crash-out (Dec 3–5), placebo null. **Material:** additionally ≥ 1 % pinball lift.
+  Otherwise publish the null with its uncertainty.
 
-## M2 — published comparator + stronger models
-- [ ] Port TLOB (and its MLPLOB / DeepLOB baselines) to our inputs, target and days
-- [ ] Our own sequence model over the depth surface (small transformer / TCN with quantile head)
-- [ ] Ablations: which depth bands, how much history, imbalance vs. shape
+## E3 — foundation-model panel
+- Chronos-2, Chronos-3-small/base, TimesFM-2.5 (and -3 locally), TiRex on the shared origins;
+  price-level and 5 s-return inputs; Chronos-2/3 with B1 and B2 past covariates
+- **Beat claim:** positive Holm-adjusted paired bounds vs each named comparator, ≥ 1 % vs
+  the strongest, confirmed on fresh days after Dec 10
 
-## M3 — latency
-- [ ] Streaming feature path (incremental, no pandas) + compiled inference (ONNX / numba)
-- [ ] Bursty replay harness: p50/p99 update→forecast latency on this machine
+## E4 — architectural lift (Tübingen GPUs)
+- TLOB / MLPLOB / DeepLOB with quantile heads, ≥ 3 seeds; matched B1/B2 TCN
+- Three-arm Chronos-2: frozen vs LoRA vs same-architecture scratch, equal compute, logged GPU-h
+- Distillation: winning teacher → < 100k-param student (vs student on labels alone)
+- **Promote** at ≥ 1 % over the best simpler model, positive paired bounds, 80 % coverage
+  within ±3 pp, width ≤ 5 % wider at matched coverage
 
-## M4 — the replay
-- [ ] Web replay: valley surface (depth walls, absolute price axis), mid trace, pause, forecast fan, reveal
-- [ ] Toggle top-of-book (B1) vs. deeper-book (B2) forecast
+## E5 — deployable engine
+- C++ library: book builder, features, compiled GBDT/ONNX inference; pybind11 for research
+- **Pass:** offline/streaming parity ≤ 0.001 bp; p99 ≤ 1 ms receipt→decision at 10× bursty
+  replay with no backlog (stretch: compute ≤ 50 µs); viewer toggle shows B1 vs B2 live
 
-## M5 — write-up and release
-- [ ] Short write-up: where depth helped, where it didn't, latency cost
-- [ ] HF: model card, weights, dataset-building script (not raw Bybit data unless licence allows)
+## E6 — execution study (separate, gated, no orders)
+- Read-only receive-timestamped recording from AWS ap-northeast-1 (spot + BTCUSDT perp,
+  L1/L50, trades) ≥ 14 days; measure network round trip
+- Post-only quote-pull/skew filter in the A–S quoter vs inventory-only quoting, pessimistic
+  fills, measured and 2× delays, real account fee tier, zero-rebate stress
+- **Viable only if** net and incremental P&L have paired day-block lower bounds > 0 on fresh
+  days; otherwise write up why not
 
-## M6 — (separate study) execution
-Only if M1/M2 show a robust signal: taker/maker cost model, fee tier, queue assumptions,
-paper trading. No real orders without an explicit, separate decision.
+## Release
+- Write-up (where depth helped, where not, latency cost), results table, evaluator, manifests,
+  eligible weights + model card on HF; check Bybit redistribution terms before any data
