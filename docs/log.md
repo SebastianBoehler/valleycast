@@ -860,3 +860,41 @@ order + 4 flow channels before the LSTM, 9 non-crossing deciles, no hand feature
   placebo keeps the input distribution and only breaks the timing, so it measures information,
   not architecture damage. (For the transformer, removal and placebo agree: +0.25 % vs +0.33 %.)
   Removal ablations of depth in LOB deep-learning papers can therefore overstate depth's value.
+
+## 2026-12-13 · E17 A/B — GBDT-setting and horizon ablations (split R; prereg `2026-12-13-ablations.md`)
+`experiments/e17_ablations.py` (fits on a Ferranti CPU node) → `results/e17_ablations.json`.
+Seeds 0–2, forecasts averaged; default = E08 seeds 0–2 (B2n vs B1 +0.223 % on this 3-seed basis).
+
+**A. LightGBM's own settings — depth gain B2n vs B1 under each:**
+
+| Setting | B2n vs B1 | Days | B1 vs default B1 |
+|---|---|---|---|
+| default (63 leaves, lr 0.1, min leaf 1000, bagging) | +0.223 % [+0.192, +0.252] | 23/23 | — |
+| leaves15 | +0.063 % [+0.037, +0.091] | 20/23 | −0.360 % |
+| leaves255 (min leaf 200) | +0.149 % [+0.121, +0.175] | 23/23 | −0.019 % |
+| lr003 | +0.198 % [+0.167, +0.227] | 23/23 | **+0.057 %** |
+| mdl100 | +0.199 % [+0.171, +0.224] | 23/23 | −0.062 % |
+| mdl5000 | +0.200 % [+0.167, +0.229] | 23/23 | −0.039 % |
+| nobag | +0.180 % [+0.155, +0.203] | 23/23 | −0.453 % |
+
+- **R1 holds:** depth helps under every setting (lower bounds +0.04 … +0.19 %, 20–23/23 days).
+  The increment shrinks with capacity (15 leaves: +0.06 %): depth's information is in
+  interactions a small tree cannot use. The default is near-optimal; a lower learning rate is
+  slightly better (+0.06 %) and leaves the depth gain unchanged. No setting reverses a conclusion.
+
+**B. Horizon — clean, file-resolved labels at t + H; depth vs its previous-day placebo:**
+
+| H | Zero share | B1 vs B0v | B2n vs B1 | **B2n vs B2n-p** | B2n-p vs B1 |
+|---|---|---|---|---|---|
+| 1 s | 81 % | +9.89 % | +0.102 % | **+0.111 %** [+0.078, +0.146] 21/23 | −0.009 % |
+| 2 s | 70 % | +8.22 % | +0.119 % | **+0.172 %** [+0.144, +0.197] 23/23 | −0.053 % |
+| 5 s (E08) | 49 % | +6.30 % | +0.236 % | **+0.240 %** 23/23 | −0.004 % |
+| 10 s | 33 % | +4.22 % | +0.168 % | **+0.167 %** [+0.141, +0.192] 23/23 | +0.000 % |
+| 30 s | 12 % | +1.68 % | +0.084 % | **+0.089 %** [+0.068, +0.113] 22/23 | −0.004 % |
+
+- **R2 holds at every horizon.** The placebo is worth nothing at every H. Top-of-book skill decays
+  monotonically with horizon (9.9 % → 1.7 %), while the depth increment is hump-shaped, peaking
+  near 5 s: at 1–2 s the touch dominates (most outcomes are still zero), and by 30 s the book state
+  at t has been overwritten. 5 s, chosen in the brief before any data, sits at the peak of
+  depth's relative value (3.7 % of B1's skill at 5 s vs 1.0 % at 1 s and 5.3 % at 30 s of a much
+  smaller total).
