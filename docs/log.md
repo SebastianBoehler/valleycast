@@ -445,3 +445,31 @@ trade inside). One seed per model; 23 shared test days; day bootstrap paired acr
   - F1–F3 verdicts only at day 28.
 
   2026-12-11 … 12-13 are excluded because they were seen.
+
+## 2026-12-13 · E13 — economic utility, descriptive (split R; not pre-registered)
+`experiments/e13_utility.py` → `results/e13_utility.json`. Source: E08's cached 10-seed ensembles;
+no new fits. 372 951 test rows. Test 5 s |y| averages 0.60 bp; the BTC tick is 0.0125 bp.
+
+**Directional markout** = mean of sign(median) · y over 5 s, in bp: the gross edge of trading
+in the direction of the forecast median, before spread, fees and latency.
+
+| Rows with \|median\| > | B1: share · markout · hit rate* | B2n: share · markout · hit rate* | Placebo B2n-p |
+|---|---|---|---|
+| 0 bp | 97.7 % · 0.195 · 67.1 % | 98.4 % · 0.198 · 67.3 % | 0.192 |
+| 0.1 bp | 12.4 % · 0.574 · 74.9 % | 15.4 % · 0.537 · 73.9 % | 0.563 |
+| 0.5 bp | 1.83 % · 0.776 · 70.6 % (23/23 days > 0) | 2.95 % · 0.805 · 74.2 % (23/23) | 0.790 (2.05 %) |
+| 1 bp | 0.14 % · 0.91 (≈ 25/day) | 0.22 % · 1.06 (≈ 37/day, 23/23 days) | 1.02 |
+
+\* hit rate on rows where y ≠ 0.
+
+- Gross edges are below about 1 bp even on the rarest, strongest signals. They include the first
+  250 ms after the origin, which a taker cannot capture at realistic latency (E08: that window
+  is predictable). A round trip costs two fee legs plus the spread, and exchange taker fees are
+  in the bp range per leg. **The signal is not a taker strategy.**
+- Depth raises the number of confident signals: rows with |median| > 0.5 bp go up by 61 % at
+  equal or better markout. The placebo does not.
+- **80 % interval width after scaling to 80 % coverage on the calibration days:** B0v 1.965 bp
+  (raw, cov 0.788); B1 1.799; B2n 1.782; B2n-p 1.792. Test coverage is 0.798–0.799 for all three.
+  Depth narrows the interval by 0.9 % at equal coverage. B1 is 8.5 % narrower than B0v. For a
+  quoting strategy, this kind of width reduction is the relevant quantity. Its value depends on
+  fills, queue position and adverse selection, which these data cannot simulate (plan E6).

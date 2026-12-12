@@ -174,7 +174,18 @@ The registration was pushed before the first forward day (2026-12-14) existed.
 - **Reading:** the R split (calm) says yes, the main split (crash) says no. This is the test
   that decides between "depth helps in calm markets" and "depth helped in one period".
 
-### 4.7 Latency (E05)
+### 4.7 Economic utility (E13, descriptive)
+- **Gross edge.** Trading in the direction of the forecast median earns 0.2 bp over 5 s on
+  average. On the 0.2 % most confident rows (|median| > 1 bp, about 37 per day for B2n) it earns
+  about 1 bp, before spread, fees and latency.
+- **Not a taker strategy.** This is below a single exchange fee leg. It also includes the first
+  250 ms, which a taker cannot capture.
+- **What depth adds.** Depth increases the number of confident signals by about 60 %. At fixed
+  80 % coverage it narrows intervals by 0.9 % (B1 is 8.5 % narrower than B0v).
+- **Where it could pay.** Quote placement and skew in market making. That needs a fill and queue
+  model, and is out of scope here.
+
+### 4.8 Latency (E05)
 - C++ path from book message to decision (book, B2n features, compiled GBDT): p50 40 µs,
   p99 203 µs back-to-back on a loaded workstation.
 - Offline/streaming forecast parity: max difference 1.6e-13 bp.
@@ -186,7 +197,7 @@ The registration was pushed before the first forward day (2026-12-14) existed.
 - **Shows:** most "order-book forecast skill" at this horizon is volatility forecasting. Any
   headline number should be split into scale and location before being compared with prior work.
 - **Does not show:**
-  - economic value: no fills, fees or queue positions are modelled;
+  - economic value beyond gross markouts (E13): no fills, fees or queue positions are modelled;
   - deep-architecture results: DeepLOB, TLOB and MLPLOB are deferred to GPU time;
   - venue-arrival lead–lag.
 - **Limitations:** one venue; five symbols (descriptive across tick sizes); single-seed fits

@@ -1,0 +1,196 @@
+{
+ "meta": {
+  "experiment": "e13_utility",
+  "descriptive": true,
+  "split": "R",
+  "source": "E08 10-seed ensembles",
+  "rows": {
+   "cal": 81327,
+   "test": 372951
+  }
+ },
+ "markouts": {
+  "B1": [
+   {
+    "threshold_bp": 0.0,
+    "share_rows": 0.97657,
+    "signals_per_day": 15835.4,
+    "mean_markout_bp": 0.1947,
+    "hit_rate_nonzero": 0.6706,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.1,
+    "share_rows": 0.1242,
+    "signals_per_day": 2013.9,
+    "mean_markout_bp": 0.5737,
+    "hit_rate_nonzero": 0.7493,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.25,
+    "share_rows": 0.06212,
+    "signals_per_day": 1007.2,
+    "mean_markout_bp": 0.6672,
+    "hit_rate_nonzero": 0.743,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.5,
+    "share_rows": 0.01828,
+    "signals_per_day": 296.5,
+    "mean_markout_bp": 0.7762,
+    "hit_rate_nonzero": 0.7059,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 1.0,
+    "share_rows": 0.00142,
+    "signals_per_day": 23.0,
+    "mean_markout_bp": 0.9095,
+    "hit_rate_nonzero": 0.6306,
+    "days_positive": "19/21"
+   },
+   {
+    "threshold_bp": 2.0,
+    "share_rows": 6e-05,
+    "signals_per_day": 1.0,
+    "mean_markout_bp": 2.4466,
+    "hit_rate_nonzero": 0.5417,
+    "days_positive": "3/4"
+   }
+  ],
+  "B2n": [
+   {
+    "threshold_bp": 0.0,
+    "share_rows": 0.9842,
+    "signals_per_day": 15959.0,
+    "mean_markout_bp": 0.1975,
+    "hit_rate_nonzero": 0.6728,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.1,
+    "share_rows": 0.15438,
+    "signals_per_day": 2503.3,
+    "mean_markout_bp": 0.5368,
+    "hit_rate_nonzero": 0.7389,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.25,
+    "share_rows": 0.08522,
+    "signals_per_day": 1381.9,
+    "mean_markout_bp": 0.6335,
+    "hit_rate_nonzero": 0.7445,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.5,
+    "share_rows": 0.02949,
+    "signals_per_day": 478.2,
+    "mean_markout_bp": 0.8052,
+    "hit_rate_nonzero": 0.7423,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 1.0,
+    "share_rows": 0.00217,
+    "signals_per_day": 35.2,
+    "mean_markout_bp": 1.0618,
+    "hit_rate_nonzero": 0.6832,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 2.0,
+    "share_rows": 4e-05,
+    "signals_per_day": 0.7,
+    "mean_markout_bp": 1.5571,
+    "hit_rate_nonzero": 0.4375,
+    "days_positive": "2/5"
+   }
+  ],
+  "B2n-p": [
+   {
+    "threshold_bp": 0.0,
+    "share_rows": 0.98344,
+    "signals_per_day": 15946.7,
+    "mean_markout_bp": 0.1924,
+    "hit_rate_nonzero": 0.6701,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.1,
+    "share_rows": 0.1322,
+    "signals_per_day": 2143.7,
+    "mean_markout_bp": 0.563,
+    "hit_rate_nonzero": 0.7469,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.25,
+    "share_rows": 0.06689,
+    "signals_per_day": 1084.6,
+    "mean_markout_bp": 0.6644,
+    "hit_rate_nonzero": 0.7443,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 0.5,
+    "share_rows": 0.02047,
+    "signals_per_day": 331.9,
+    "mean_markout_bp": 0.7896,
+    "hit_rate_nonzero": 0.7166,
+    "days_positive": "23/23"
+   },
+   {
+    "threshold_bp": 1.0,
+    "share_rows": 0.00171,
+    "signals_per_day": 27.8,
+    "mean_markout_bp": 1.0153,
+    "hit_rate_nonzero": 0.6523,
+    "days_positive": "19/21"
+   },
+   {
+    "threshold_bp": 2.0,
+    "share_rows": 0.0001,
+    "signals_per_day": 1.6,
+    "mean_markout_bp": 1.5241,
+    "hit_rate_nonzero": 0.5676,
+    "days_positive": "4/6"
+   }
+  ]
+ },
+ "width_at_fixed_coverage": {
+  "B1": {
+   "scale_c": 0.9646,
+   "test_cov80": 0.7988,
+   "test_width80_bp": 1.7988,
+   "raw_width80_bp": 1.8648,
+   "raw_cov80": 0.8079
+  },
+  "B2n": {
+   "scale_c": 0.9625,
+   "test_cov80": 0.7985,
+   "test_width80_bp": 1.7822,
+   "raw_width80_bp": 1.8517,
+   "raw_cov80": 0.8075
+  },
+  "B2n-p": {
+   "scale_c": 0.9601,
+   "test_cov80": 0.7979,
+   "test_width80_bp": 1.7915,
+   "raw_width80_bp": 1.8659,
+   "raw_cov80": 0.8078
+  },
+  "B0v": {
+   "raw_width80_bp": 1.965,
+   "raw_cov80": 0.7884
+  }
+ },
+ "context": {
+  "test_y_std_bp": 1.2067,
+  "test_mean_abs_y_bp": 0.6039,
+  "btc_tick_bp_at_80k": 0.0125
+ }
+}
