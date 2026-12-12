@@ -10,6 +10,8 @@ Label: y_h = 1e4 * (mid(t + h) - mid(t)) / mid(t), with mid(t + h) as-of the las
 
 from __future__ import annotations
 
+import json
+
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -93,11 +95,28 @@ def _asof(origins: pl.DataFrame, table: pl.DataFrame, offset_ms: int, cols: list
     return j.select(["ts", *[pl.col(c).alias(f"{c}{suffix}") for c in cols]])
 
 
+def tick_size(root: Path, symbol: str) -> float:
+    """Price tick of a symbol: BTCUSDT is fixed (0.1); others are inferred once as the smallest
+    positive best-ask minus best-bid seen on their first replayed day, cached in tick.json."""
+    if symbol == "BTCUSDT":
+        return TICK
+    f = root / "book" / symbol / "tick.json"
+    if f.exists():
+        return json.loads(f.read_text())["tick"]
+    first = sorted((root / "book" / symbol).glob("*.parquet"))[0]
+    b = pl.read_parquet(first, columns=["bid_px_0", "ask_px_0"])
+    spr = (b["ask_px_0"] - b["bid_px_0"]).to_numpy()
+    tick = float(f"{spr[spr > 0].min():.10g}")
+    f.write_text(json.dumps({"tick": tick, "from": first.name}) + "\n")
+    return tick
+
+
 def build(root: Path, symbol: str, day: date, origins_ms: np.ndarray) -> pl.DataFrame:
-    return build_from(_updates(root, symbol, day), _trades(root, symbol, day), origins_ms, day)
+    return build_from(_updates(root, symbol, day), _trades(root, symbol, day), origins_ms, day,
+                      tick=tick_size(root, symbol))
 
 
-def build_from(up: pl.DataFrame, tr: pl.DataFrame, origins_ms: np.ndarray, day: date) -> pl.DataFrame:
+def build_from(up: pl.DataFrame, tr: pl.DataFrame, origins_ms: np.ndarray, day: date, tick: float = TICK) -> pl.DataFrame:
     o = pl.DataFrame({"ts": np.sort(origins_ms).astype(np.int64)})
 
     now = o.sort("ts").join_asof(up.rename({"ts": "book_ts"}).with_columns(ts=pl.col("book_ts")), on="ts",
@@ -131,7 +150,7 @@ def build_from(up: pl.DataFrame, tr: pl.DataFrame, origins_ms: np.ndarray, day: 
         exprs[f"rv_{L}s"] = ((pl.col("c_rv") - pl.col(f"c_rv_m{L}")) / L).clip(0).sqrt()
     for L in (5, 30):
         exprs[f"moves_{L}s"] = pl.col("c_mid_moves") - pl.col(f"c_mid_moves_m{L}")
-    exprs["spread_ticks"] = (pl.col("ask_px_0") - pl.col("bid_px_0")) / TICK
+    exprs["spread_ticks"] = (pl.col("ask_px_0") - pl.col("bid_px_0")) / tick
     exprs["l1_imb"] = (pl.col("bid_sz_0") - pl.col("ask_sz_0")) / (pl.col("bid_sz_0") + pl.col("ask_sz_0"))
     exprs["l1_log_bid"] = pl.col("bid_sz_0").log1p()
     exprs["l1_log_ask"] = pl.col("ask_sz_0").log1p()
@@ -159,8 +178,8 @@ def build_from(up: pl.DataFrame, tr: pl.DataFrame, origins_ms: np.ndarray, day: 
             pl.col(f"bid_sz_{k}") + pl.col(f"ask_sz_{k}"))
     exprs["reach_bid_bp"] = 1e4 * (pl.col("bid_px_0") - pl.col("bid_px_9")) / mid
     exprs["reach_ask_bp"] = 1e4 * (pl.col("ask_px_9") - pl.col("ask_px_0")) / mid
-    exprs["gap_bid_l2_ticks"] = (pl.col("bid_px_0") - pl.col("bid_px_1")) / TICK
-    exprs["gap_ask_l2_ticks"] = (pl.col("ask_px_1") - pl.col("ask_px_0")) / TICK
+    exprs["gap_bid_l2_ticks"] = (pl.col("bid_px_0") - pl.col("bid_px_1")) / tick
+    exprs["gap_ask_l2_ticks"] = (pl.col("ask_px_1") - pl.col("ask_px_0")) / tick
     for w in (1, 2, 5):
         exprs[f"band_imb_{w}bp"] = (pl.col(f"bid_depth_{w}bp") - pl.col(f"ask_depth_{w}bp")) / (
             pl.col(f"bid_depth_{w}bp") + pl.col(f"ask_depth_{w}bp"))
