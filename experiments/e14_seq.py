@@ -52,6 +52,9 @@ ARMS = {
     "hyb_plac": {"tab": "B1", "seq": "placebo"},
     "hyb_mae": {"tab": "B1", "seq": "full", "pretrain": "mae"},
     "hyb_causal": {"tab": "B1", "seq": "full", "pretrain": "causal"},
+    # time-of-day control: does previous-day depth help only because it encodes the clock?
+    "mlp_B1_tod": {"tab": "B1", "tod": True}, "hyb_L1_tod": {"tab": "B1", "seq": "touch", "tod": True},
+    "hyb_full_tod": {"tab": "B1", "seq": "full", "tod": True}, "hyb_plac_tod": {"tab": "B1", "seq": "placebo", "tod": True},
 }
 QT = torch.tensor(QUANTILES, dtype=torch.float32)
 dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
@@ -215,9 +218,12 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
     cfg = ARMS[name]
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    cols = meta[cfg["tab"]]
+    cols = list(meta[cfg["tab"]]) + (["tod_sin", "tod_cos"] if cfg.get("tod") else [])
     if cfg.get("tab_plac"):
         cols = [f"p_{c}" if c in meta["depth"] else c for c in cols]
+    tod = lambda df: df.with_columns(tod_sin=(2 * math.pi * (pl.col("ts") % 86_400_000) / 86_400_000).sin(),  # noqa: E731
+                                     tod_cos=(2 * math.pi * (pl.col("ts") % 86_400_000) / 86_400_000).cos())
+    R = {k: tod(v) for k, v in R.items()}
     tr = R["train"]
     fit = tr.filter(pl.col("day").is_in(FIT_DAYS))
     val = tr.filter(pl.col("day").is_in(VAL_DAYS))
@@ -320,7 +326,10 @@ def summarize(R: dict) -> None:
     L["B0v"] = e08.per_day_loss(y, sig[:, None] * zq, days, order)
     pairs = [(a, "B0v") for a in L if a != "B0v"] + [(a, "gbdt_B1") for a in seeds_done] + [
         ("mlp_B2n", "mlp_B1"), ("mlp_B2n", "mlp_B2n-p"), ("hyb_full", "hyb_L1"), ("hyb_full", "hyb_plac"),
-        ("hyb_L1", "mlp_B1"), ("hyb_mae", "hyb_full"), ("hyb_causal", "hyb_full"), ("gbdt_B2n", "gbdt_B1")]
+        ("hyb_L1", "mlp_B1"), ("hyb_mae", "hyb_full"), ("hyb_causal", "hyb_full"), ("gbdt_B2n", "gbdt_B1"),
+        ("hyb_full", "gbdt_B2n"), ("hyb_plac", "hyb_L1"), ("hyb_L1_tod", "hyb_L1"), ("hyb_plac_tod", "hyb_L1_tod"),
+        ("hyb_full_tod", "hyb_plac_tod"), ("hyb_full_tod", "hyb_L1_tod"), ("mlp_B1_tod", "mlp_B1"),
+        ("hyb_full_tod", "gbdt_B2n")]
     res = {"meta": {"experiment": "e14_seq", "exploratory": True, "split": "R", "seeds_per_arm": seeds_done,
                     "T_steps": T, "rows_test": te.height},
            "pinball": {k: float(v.mean()) for k, v in L.items()},
