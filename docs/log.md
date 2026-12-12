@@ -68,7 +68,8 @@ Reading
 - Depth helps, but barely: +0.06–0.08 % pinball, CI excludes zero, robust to dropping any
   day and present in both calm and crash days. It meets the pre-registered **"detectable"**
   tier on the raw variant (10/12 days) and borderline on calibrated (8/12); it is ~15× short
-  of the **"material"** ≥ 1 % tier. Placebo (depth shifted by a day) still to run.
+  of the **"material"** ≥ 1 % tier. **Superseded by the placebo test below: the depth claim
+  does not survive it.**
 - Most useful depth features: cumulative imbalance through levels 2–5 (`cum_imb_l2/l3/l5`),
   i.e. near-touch queue imbalance, consistent with GPT's round-1 hypothesis. Far bands and
   multi-level OFI add little.
@@ -105,3 +106,32 @@ Reading
   "beat the TSFMs" claim is therefore easy and not interesting on its own; the real bar is B0v.
 - Not yet tried (E3): trailing-return inputs instead of price levels, Chronos-2/3 with order-book
   covariates, Chronos-3-base, scoring on the shared E02 origins, LoRA / fine-tuning.
+
+## 2026-12-12 — E02 placebo: depth features from the previous day
+
+Setup identical to E02, except every B2-only feature on day i is replaced by day i-1's value at
+the same origin index (cyclic within each split), in train, calibration and test alike. B1 is
+retrained and is bit-identical to E02's B1. Script: `experiments/e02_lgbm_depth.py --placebo`;
+results in `results/e02_placebo_*`.
+
+| comparison | variant | skill | 95 % day-boot CI | days better | calm days | crash days (Dec 3–5) |
+|---|---|---|---|---|---|---|
+| placebo B2 vs B1 | raw | +0.04 % | [−0.03, +0.09] % | 7/12 | −0.02 % | +0.12 % |
+| placebo B2 vs B1 | cal | +0.06 % | [−0.03, +0.12] % | 6/12 | −0.02 % | +0.14 % |
+| **real B2 vs placebo B2** | raw | +0.04 % | [−0.01, +0.11] % | 9/12 | **+0.09 %** | −0.02 % |
+| **real B2 vs placebo B2** | cal | +0.01 % | [−0.06, +0.09] % | 7/12 | **+0.07 %** | −0.06 % |
+
+Reading
+- **The E02 depth gain is not established.** A model given *yesterday's* depth at the same time
+  of day matches the real B2 on the crash days and over the whole test set; the real-vs-placebo
+  difference has a CI that includes zero. The pre-registered "detectable" tier required a null
+  placebo, so it is **not met**.
+- Why the placebo "helps" on crash days: slow-moving depth levels (book thickness at the same
+  time of day) carry regime / scale information, and 44 extra columns add capacity. That is not
+  information about the next 5 s from the current book.
+- What survives as a hypothesis: on calm days, real depth beats the placebo by +0.07–0.09 %
+  (B2 vs B1 on calm days was +0.04–0.07 %, placebo −0.02 %). This is small, post-hoc and must
+  be pre-registered and tested on fresh days (after Dec 10) before any claim.
+- Next: (1) depth features normalised by their own trailing level (changes and imbalances, no
+  absolute sizes) so they can't proxy regime; (2) fresh test days; (3) the same placebo for
+  every future depth claim, including neural models.

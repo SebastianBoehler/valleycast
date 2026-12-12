@@ -75,10 +75,27 @@ def predict(boosters, df: pl.DataFrame, cols: list[str]) -> np.ndarray:
     return np.stack([b.predict(X, num_iteration=b.best_iteration) for b in boosters], axis=1)
 
 
+def shift_depth_by_day(df: pl.DataFrame, cols: list[str]) -> pl.DataFrame:
+    """Placebo: give day i the depth-only features of day i-1 (cyclic) at the same origin index.
+    Origins are a fixed schedule per day, so rows align by position."""
+    days = df["day"].unique(maintain_order=True).to_list()
+    parts = [df.filter(pl.col("day") == d).sort("ts") for d in days]
+    if len({p.height for p in parts}) != 1:
+        raise ValueError("days have different origin counts; cannot align placebo")
+    out = []
+    for i, p in enumerate(parts):
+        donor = parts[i - 1].select(cols)
+        out.append(p.drop(cols).hstack(donor).select(p.columns))
+    return pl.concat(out)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--placebo", action="store_true",
+                    help="replace each day's depth-only features with the previous day's (same time of day)")
     args = ap.parse_args()
+    tag = "e02_placebo" if args.placebo else "e02"
     t0 = time.perf_counter()
     jobs = [("train", d) for d in splits.TRAIN] + [("score", d) for d in splits.CALIB + splits.TEST]
     with ProcessPoolExecutor(args.workers) as pool:
@@ -86,9 +103,15 @@ def main() -> None:
             pass
     print(f"features ready in {time.perf_counter() - t0:.0f}s", flush=True)
 
-    train = add_sigma(features("train", splits.TRAIN)).filter("valid")
-    cal = add_sigma(features("score", splits.CALIB)).filter("valid")
-    test = add_sigma(features("score", splits.TEST)).filter("valid")
+    frames = {"train": features("train", splits.TRAIN), "cal": features("score", splits.CALIB),
+              "test": features("score", splits.TEST)}
+    if args.placebo:
+        b1_cols, all_cols = feature_sets(frames["train"])
+        depth_cols = [c for c in all_cols if c not in b1_cols]
+        frames = {k: shift_depth_by_day(v, depth_cols) for k, v in frames.items()}
+    train = add_sigma(frames["train"]).filter("valid")
+    cal = add_sigma(frames["cal"]).filter("valid")
+    test = add_sigma(frames["test"]).filter("valid")
     val_days = {d.isoformat() for d in splits.TRAIN[-5:]}
     fit, val = train.filter(~pl.col("day").is_in(val_days)), train.filter(pl.col("day").is_in(val_days))
     b1, b2 = feature_sets(train)
@@ -103,15 +126,20 @@ def main() -> None:
     preds["B0v"] = {k: s[:, None] * zq[None, :] for k, s in sig.items()}
 
     abs_levels = [0.2, 0.4, 0.6, 0.8]
+    if args.placebo:
+        SCALE_FEATURES_ = []  # B0s is not part of the placebo run
+    else:
+        SCALE_FEATURES_ = SCALE_FEATURES
     tr_abs, va_abs = fit.with_columns(az=pl.col("z").abs()), val.with_columns(az=pl.col("z").abs())
-    t = time.perf_counter()
-    bs = fit_quantiles(tr_abs, va_abs, SCALE_FEATURES, "az", abs_levels)
-    print(f"B0s fit {time.perf_counter() - t:.0f}s, iters {[b.best_iteration for b in bs]}", flush=True)
-    preds["B0s"] = {}
-    for k, df in (("cal", cal), ("test", test)):
-        a = predict(bs, df, SCALE_FEATURES)  # |z| quantiles 0.2..0.8 -> symmetric deciles
-        qz = np.concatenate([-a[:, ::-1], np.zeros((len(a), 1)), a], axis=1)
-        preds["B0s"][k] = qz * sig[k][:, None]
+    if SCALE_FEATURES_:
+        t = time.perf_counter()
+        bs = fit_quantiles(tr_abs, va_abs, SCALE_FEATURES_, "az", abs_levels)
+        print(f"B0s fit {time.perf_counter() - t:.0f}s, iters {[b.best_iteration for b in bs]}", flush=True)
+        preds["B0s"] = {}
+        for k, df in (("cal", cal), ("test", test)):
+            a = predict(bs, df, SCALE_FEATURES_)  # |z| quantiles 0.2..0.8 -> symmetric deciles
+            qz = np.concatenate([-a[:, ::-1], np.zeros((len(a), 1)), a], axis=1)
+            preds["B0s"][k] = qz * sig[k][:, None]
 
     importances = {}
     for name, cols in (("B1", b1), ("B2", b2)):
@@ -119,7 +147,7 @@ def main() -> None:
         bs = fit_quantiles(fit, val, cols, "z", QUANTILES)
         print(f"{name} fit {time.perf_counter() - t:.0f}s, iters {[b.best_iteration for b in bs]}", flush=True)
         preds[name] = {k: predict(bs, df, cols) * sig[k][:, None] for k, df in (("cal", cal), ("test", test))}
-        mdir = DATA / "models" / "e02" / name
+        mdir = DATA / "models" / tag / name
         mdir.mkdir(parents=True, exist_ok=True)
         for a, b in zip(QUANTILES, bs):
             b.save_model(str(mdir / f"q{int(round(a * 100)):02d}.txt"), num_iteration=b.best_iteration)
@@ -160,11 +188,11 @@ def main() -> None:
         on="model", index="day", values="loss")
     OUT.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    (OUT / "e02_lgbm_depth.json").write_text(json.dumps({
+    (OUT / f"{tag}_lgbm_depth.json").write_text(json.dumps({
         "meta": {"stamp": stamp, "horizon_s": H, "rows": {"fit": fit.height, "val": val.height, "cal": cal.height,
                  "test": test.height}, "params": PARAMS, "n_features": {"B1": len(b1), "B2": len(b2)}},
         "results": rows, "robustness_B2_vs_B1": rob, "top_gain_features": importances}, indent=2) + "\n")
-    per_day.write_csv(OUT / "e02_lgbm_depth_per_day.csv")
+    per_day.write_csv(OUT / f"{tag}_lgbm_depth_per_day.csv")
     with pl.Config(tbl_rows=20, tbl_cols=20, tbl_width_chars=250, fmt_str_lengths=30):
         print(table)
         print(per_day.select("day", "B0v/cal", "B1/cal", "B2/cal"))
