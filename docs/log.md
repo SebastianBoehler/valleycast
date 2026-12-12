@@ -812,3 +812,24 @@ supplies every component not taken from the model; Shapley values average over a
 - The linear baselines do not transfer to the crash period (LinQR ≈ B0v, LinQR-B1 −2 %), while
   GBDT B1 keeps +2.8 % on every day and beats every simple baseline by ≥ 1.6 %. Depth adds
   nothing here, as in E04 main.
+
+## 2026-12-13 · E14 tier 2 — time-of-day control arms (split R; exploratory; 3 seeds)
+`experiments/e14_seq.py` (tod arms: B1 features + sin/cos of time of day) → `results/e14_seq.json`.
+
+| Contrast | Skill | 95 % | Days |
+|---|---|---|---|
+| hyb_full_tod vs hyb_L1_tod (depth, clock given) | +0.241 % | [+0.163, +0.316] | 19/23 |
+| hyb_full_tod vs hyb_plac_tod (depth vs placebo, clock given) | +0.257 % | [+0.180, +0.332] | 18/23 |
+| hyb_plac_tod vs hyb_L1_tod (placebo, clock given) | −0.016 % | [−0.051, +0.022] | 11/23 |
+| hyb_L1_tod vs hyb_L1 (value of the clock) | +0.049 % | [+0.020, +0.076] | 16/23 |
+| mlp_B1_tod vs mlp_B1 | +0.031 % | [−0.005, +0.068] | 16/23 |
+| hyb_full_tod vs gbdt_B2n | +0.473 % | [+0.375, +0.573] | 23/23 |
+
+- Giving the models the clock changes almost nothing (+0.03 … +0.05 %). The raw-book depth gain
+  is unchanged with the clock supplied (+0.24 % vs touch, +0.26 % vs placebo), and the placebo
+  is then neutral (−0.016 %, CI includes 0). The seed-0 hypothesis that yesterday's depth acts as
+  a clock proxy is not needed: with 3 seeds the placebo never helped. The depth result does not
+  depend on time-of-day information.
+- Seed-ensemble growth visible in the log: the tod contrasts tighten from 1 to 3 seeds (e.g.
+  hyb_L1_tod vs hyb_L1 −0.235 % → −0.067 % → +0.049 %); single-seed neural contrasts are not
+  reliable at this effect size, which is why every neural claim uses ≥ 3 seeds.
