@@ -9,6 +9,12 @@ Arms (target z = y / sigma; 9 non-crossing deciles from one network; E08 rows, o
   hyb_plac                     same, depth channels from the previous calendar day at the same step
   hyb_mae, hyb_causal          hyb_full after self-supervised pretraining on the first 23 train days:
                                masked-span reconstruction, or causal next-step change prediction
+  dlob_full, dlob_touch,       B3: DeepLOB (Zhang, Zohren & Roberts 2019) on the raw 10-level book
+  dlob_plac                    window, no hand features; touch = depth zeroed, plac = previous-day
+                               depth. Adaptation: our book is mid-relative, so the 4 flow channels
+                               (mid return, signed volume, trade count, book age) join the
+                               inception output before the LSTM; 9 non-crossing deciles replace
+                               the 3-class softmax.
 
 Everything in a window ends at the origin (ts <= t). Pretraining sees only fitting days.
 Forecasts are cached in data/forecasts/e14/<arm>_s<seed>.npz.
@@ -55,9 +61,12 @@ ARMS = {
     # time-of-day control: does previous-day depth help only because it encodes the clock?
     "mlp_B1_tod": {"tab": "B1", "tod": True}, "hyb_L1_tod": {"tab": "B1", "seq": "touch", "tod": True},
     "hyb_full_tod": {"tab": "B1", "seq": "full", "tod": True}, "hyb_plac_tod": {"tab": "B1", "seq": "placebo", "tod": True},
+    # B3 published baseline (GPU): DeepLOB on the raw book only
+    "dlob_full": {"seq": "full", "enc": "deeplob"}, "dlob_touch": {"seq": "touch", "enc": "deeplob"},
+    "dlob_plac": {"seq": "placebo", "enc": "deeplob"},
 }
 QT = torch.tensor(QUANTILES, dtype=torch.float32)
-dev = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+dev = torch.device("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
 
 
 # ---------------------------------------------------------------- data
@@ -147,19 +156,59 @@ class Enc(nn.Module):
         return self.tf(h + self.pos[:L], mask=self.causal[:L, :L], is_causal=True)
 
 
-class Net(nn.Module):
-    def __init__(self, n_tab: int, seq: bool):
+# DeepLOB channel order per level k: ask offset, ask size, bid offset, bid size (40 book channels)
+LOB_ORDER = [c for k in range(10) for c in (10 + k, 30 + k, k, 20 + k)]
+FLOW_CH = [40, 41, 42, 43]
+
+
+class DeepLOB(nn.Module):
+    """DeepLOB encoder: three conv blocks collapse (price, size) -> side -> levels, an inception
+    module over time, then an LSTM. Time convolutions are 'valid' or symmetric inside the window,
+    and the window ends at the origin, so nothing after t enters."""
+
+    def __init__(self, hidden: int = 64):
         super().__init__()
-        self.tab = nn.Sequential(nn.Linear(n_tab, 128), nn.GELU(), nn.Linear(128, 64))
-        self.enc = Enc() if seq else None
-        din = 64 + (64 if seq else 0)
+        lrelu = lambda: nn.LeakyReLU(0.01)  # noqa: E731
+        self.c1 = nn.Sequential(nn.Conv2d(1, 32, (1, 2), stride=(1, 2)), lrelu(), nn.BatchNorm2d(32),
+                                nn.Conv2d(32, 32, (4, 1)), lrelu(), nn.BatchNorm2d(32),
+                                nn.Conv2d(32, 32, (4, 1)), lrelu(), nn.BatchNorm2d(32))
+        self.c2 = nn.Sequential(nn.Conv2d(32, 32, (1, 2), stride=(1, 2)), nn.Tanh(), nn.BatchNorm2d(32),
+                                nn.Conv2d(32, 32, (4, 1)), nn.Tanh(), nn.BatchNorm2d(32),
+                                nn.Conv2d(32, 32, (4, 1)), nn.Tanh(), nn.BatchNorm2d(32))
+        self.c3 = nn.Sequential(nn.Conv2d(32, 32, (1, 10)), lrelu(), nn.BatchNorm2d(32),
+                                nn.Conv2d(32, 32, (4, 1)), lrelu(), nn.BatchNorm2d(32),
+                                nn.Conv2d(32, 32, (4, 1)), lrelu(), nn.BatchNorm2d(32))
+        self.i1 = nn.Sequential(nn.Conv2d(32, 64, 1), lrelu(), nn.BatchNorm2d(64),
+                                nn.Conv2d(64, 64, (3, 1), padding=(1, 0)), lrelu(), nn.BatchNorm2d(64))
+        self.i2 = nn.Sequential(nn.Conv2d(32, 64, 1), lrelu(), nn.BatchNorm2d(64),
+                                nn.Conv2d(64, 64, (5, 1), padding=(2, 0)), lrelu(), nn.BatchNorm2d(64))
+        self.i3 = nn.Sequential(nn.MaxPool2d((3, 1), stride=1, padding=(1, 0)),
+                                nn.Conv2d(32, 64, 1), lrelu(), nn.BatchNorm2d(64))
+        self.lstm = nn.LSTM(192 + len(FLOW_CH), hidden, batch_first=True)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = self.c3(self.c2(self.c1(x[:, None, :, LOB_ORDER])))           # (B, 32, T', 1)
+        h = torch.cat([self.i1(h), self.i2(h), self.i3(h)], 1)[..., 0]     # (B, 192, T')
+        h = h.transpose(1, 2)
+        h = torch.cat([h, x[:, -h.shape[1]:, FLOW_CH]], 2)                 # flow aligned to the last T' steps
+        out, _ = self.lstm(h)
+        return out
+
+
+class Net(nn.Module):
+    def __init__(self, n_tab: int, seq: bool, enc: str = "tf"):
+        super().__init__()
+        self.tab = nn.Sequential(nn.Linear(n_tab, 128), nn.GELU(), nn.Linear(128, 64)) if n_tab else None
+        self.enc = (DeepLOB() if enc == "deeplob" else Enc()) if seq else None
+        din = (64 if n_tab else 0) + (64 if seq else 0)
         self.head = nn.Sequential(nn.Linear(din, 128), nn.GELU(), nn.Dropout(0.1), nn.Linear(128, 128), nn.GELU(),
                                   nn.Linear(128, 9))
 
     def forward(self, tab: torch.Tensor, x: torch.Tensor | None = None) -> torch.Tensor:
-        h = self.tab(tab)
+        hs = [self.tab(tab)] if self.tab is not None else []
         if self.enc is not None:
-            h = torch.cat([h, self.enc(x)[:, -1]], 1)
+            hs.append(self.enc(x)[:, -1])
+        h = torch.cat(hs, 1)
         o = self.head(h)
         return torch.cat([o[:, :1], o[:, :1] + torch.cumsum(F.softplus(o[:, 1:]), 1)], 1)  # non-crossing
 
@@ -218,7 +267,7 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
     cfg = ARMS[name]
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    cols = list(meta[cfg["tab"]]) + (["tod_sin", "tod_cos"] if cfg.get("tod") else [])
+    cols = (list(meta[cfg["tab"]]) if cfg.get("tab") else []) + (["tod_sin", "tod_cos"] if cfg.get("tod") else [])
     if cfg.get("tab_plac"):
         cols = [f"p_{c}" if c in meta["depth"] else c for c in cols]
     tod = lambda df: df.with_columns(tod_sin=(2 * math.pi * (pl.col("ts") % 86_400_000) / 86_400_000).sin(),  # noqa: E731
@@ -240,7 +289,7 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
     TB = {k: tab(v) for k, v in parts.items()}
     Z = {k: torch.tensor(np.clip(v["z"].to_numpy(), -50, 50).astype(np.float32), device=dev) for k, v in parts.items()}
     G = {k: gidx(v) for k, v in parts.items()} if cfg.get("seq") else None
-    net = Net(len(cols), bool(cfg.get("seq"))).to(dev)
+    net = Net(len(cols), bool(cfg.get("seq")), cfg.get("enc", "tf")).to(dev)
     enc_lr = 1e-3
     if cfg.get("pretrain"):
         net.enc.load_state_dict(pretrain(cfg["pretrain"], grid))
@@ -293,6 +342,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--arms", nargs="+", default=list(ARMS))
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
+    ap.add_argument("--no-summary", action="store_true", help="cluster runs: forecasts only (summary needs E08 caches)")
     args = ap.parse_args()
     torch.set_num_threads(4)
     R = rows()
@@ -303,7 +353,8 @@ def main() -> None:
     for s in args.seeds:
         for a in args.arms:
             fit_arm(a, s, R, grid, meta)
-    summarize(R)
+    if not args.no_summary:
+        summarize(R)
 
 
 def summarize(R: dict) -> None:
@@ -329,7 +380,8 @@ def summarize(R: dict) -> None:
         ("hyb_L1", "mlp_B1"), ("hyb_mae", "hyb_full"), ("hyb_causal", "hyb_full"), ("gbdt_B2n", "gbdt_B1"),
         ("hyb_full", "gbdt_B2n"), ("hyb_plac", "hyb_L1"), ("hyb_L1_tod", "hyb_L1"), ("hyb_plac_tod", "hyb_L1_tod"),
         ("hyb_full_tod", "hyb_plac_tod"), ("hyb_full_tod", "hyb_L1_tod"), ("mlp_B1_tod", "mlp_B1"),
-        ("hyb_full_tod", "gbdt_B2n")]
+        ("hyb_full_tod", "gbdt_B2n"), ("dlob_full", "dlob_touch"), ("dlob_full", "dlob_plac"),
+        ("dlob_plac", "dlob_touch"), ("dlob_full", "gbdt_B2n"), ("hyb_full", "dlob_full")]
     res = {"meta": {"experiment": "e14_seq", "exploratory": True, "split": "R", "seeds_per_arm": seeds_done,
                     "T_steps": T, "rows_test": te.height},
            "pinball": {k: float(v.mean()) for k, v in L.items()},
