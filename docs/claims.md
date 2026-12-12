@@ -25,7 +25,8 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 - Own-settings ablations: seeds; LightGBM settings (E17-A R1, *running*); feature groups (E11-A:
   aggregates carry 89 %, single ranks 12 %).
 - Across families: GBDT, MLP (+0.18 % vs placebo), raw-book transformer (+0.33 % vs placebo, 3
-  seeds), DeepLOB (*running*), Chronos-3 with depth covariates (+0.37 % over touch covariates).
+  seeds), DeepLOB (+0.27 % vs placebo, 3 seeds; its removal ablation overstates depth 10x),
+  Chronos-3 with depth covariates (+0.37 % over touch covariates).
 - Across data: symbols (E10: ETH, SOL, DOGE yes; ADA reverses); horizons (E17-B R2, *running*);
   period (main: no).
 - Status: registered-exploratory on R; **confirmatory test E12 (F1, F2) pending** (forward days
@@ -36,7 +37,8 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 - Controls: depth placebo inside the model; touch-only arm; truncation test of the grid.
 - Own-settings ablations: window T 1/20/100/300, width d 32/64/128, trade channels
   (E17-C R3, *running*); pretraining (masked −0.11 %, causal ≈ 0).
-- Across families: MLP on the same features (−0.10 % vs GBDT), DeepLOB (*running*).
+- Across families: MLP on the same features (−0.10 % vs GBDT); DeepLOB −0.22 % vs GBDT B1, and the
+  hybrid beats DeepLOB by +0.88 % 23/23.
 - Across data: main split (E14 main, pre-registered M1–M4, *running*); symbols and forward
   *not yet*.
 - Status: exploratory on R; registered replication on main *running*; needs a forward test.

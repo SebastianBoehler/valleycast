@@ -22,7 +22,7 @@ Inspiration: Steffen Lehmann's [order-book valley visualisation](https://proderi
 | B0 | none (no-change mid) + historical error quantiles | floor |
 | B1 | recent mid returns, spread, best-quote sizes, top-of-book order-flow imbalance | **control** |
 | B2 | B1 + levels 1–10 depth, multi-level OFI, depth-band shape/changes | **treatment** |
-| B3 | published baseline (TLOB repo) retrained on the same data, target, days | external comparator (deferred: needs GPU time) |
+| B3 | published baseline: DeepLOB (Zhang et al. 2019) with a quantile head, trained on the same raw book, target and days | −0.22 % vs B1; depth vs placebo +0.27 % (E14, 3 seeds) |
 
 B1 and B2 share the model family, training budget, calibration and test days, so any gap
 between them is attributable to the deeper-book information. Then and only then do we try
