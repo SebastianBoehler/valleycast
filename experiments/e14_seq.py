@@ -48,10 +48,24 @@ DATA = Path("data")
 CACHE = DATA / "forecasts" / "e14"
 OUT = Path("results")
 T = 100  # 10 s of 100 ms steps
-DAYS = [date(2026, 8, 31)] + splits.ALL_R
-DAY_IX = {d.isoformat(): i for i, d in enumerate(DAYS)}
-FIT_DAYS = {d.isoformat() for d in splits.TRAIN_R[:-5]}
-VAL_DAYS = {d.isoformat() for d in splits.TRAIN_R[-5:]}
+# Split-dependent globals; configure() switches them (split R is the default and the cache layout
+# of the original runs; split main writes to data/forecasts/e14_main/).
+SPLITS = {"r": (splits.TRAIN_R, splits.CALIB_R, splits.TEST_R, date(2026, 8, 31)),
+          "main": (splits.TRAIN, splits.CALIB, splits.TEST, date(2026, 10, 26))}
+
+
+def configure(split: str) -> None:
+    global SPLIT, DAYS, DAY_IX, FIT_DAYS, VAL_DAYS, CACHE
+    tr, ca, te, day0 = SPLITS[split]
+    SPLIT = split
+    DAYS = [day0] + tr + ca + te  # day0 only feeds the placebo of the first training day
+    DAY_IX = {d.isoformat(): i for i, d in enumerate(DAYS)}
+    FIT_DAYS = {d.isoformat() for d in tr[:-5]}
+    VAL_DAYS = {d.isoformat() for d in tr[-5:]}
+    CACHE = DATA / "forecasts" / ("e14" if split == "r" else f"e14_{split}")
+
+
+configure("r")
 ARMS = {
     "mlp_B1": {"tab": "B1"}, "mlp_B2n": {"tab": "B2n"}, "mlp_B2n-p": {"tab": "B2n", "tab_plac": True},
     "hyb_L1": {"tab": "B1", "seq": "touch"}, "hyb_full": {"tab": "B1", "seq": "full"},
@@ -76,19 +90,23 @@ def rows() -> dict[str, pl.DataFrame]:
     if p.exists():
         df = pl.read_parquet(p)
         return {k: df.filter(pl.col("part") == k).drop("part") for k in ("train", "cal", "test")}
-    raw = {"train": e08.load("train", splits.TRAIN_R), "cal": e08.load("score", splits.CALIB_R),
-           "test": e08.load("score", splits.TEST_R)}
+    tr_days, ca_days, te_days, day0 = SPLITS[SPLIT]
+    raw = {"train": e08.load("train", tr_days), "cal": e08.load("score", ca_days),
+           "test": e08.load("score", te_days)}
     b1, _ = feature_sets(raw["train"])
     b2n = feature_set_b2n(raw["train"])
     depth = sorted(set(b2n) - set(b1))
-    donor0 = pl.read_parquet(DATA / "features" / "e04" / "train_prev" / "2026-08-31.parquet")
+    # placebo donor for the first training day: the day before the split (as-of on ms-of-day, so
+    # the 5 s score grid of 2026-10-26 can donate to the 2 s train grid of 2026-10-27)
+    donor0 = pl.read_parquet(DATA / "features" / "e04" / ("train_prev" if SPLIT == "r" else "score")
+                             / f"{day0.isoformat()}.parquet")
     prevs = {"train": donor0, "cal": raw["train"], "test": raw["cal"]}
     prep = lambda df: add_sigma(e08.with_early_mid(df)).filter(pl.col("valid") & pl.col("y_early").is_not_null())  # noqa: E731
     out = []
-    rows08 = json.loads((OUT / "e08_decomposition.json").read_text())["meta"]["rows"]
+    rows08 = json.loads((OUT / "e08_decomposition.json").read_text())["meta"]["rows"] if SPLIT == "r" else None
     for k, v in raw.items():
         r = prep(v)
-        assert r.height == rows08[k], (k, r.height, rows08[k])
+        assert rows08 is None or r.height == rows08[k], (k, r.height, rows08[k])
         pv = prep(shift_by_day(v, depth, prev=prevs[k])).select("ts", *[pl.col(c).alias(f"p_{c}") for c in depth])
         r = r.join(pv, on="ts", how="left").with_columns(part=pl.lit(k))
         out.append(r.select("part", "ts", "day", "y", "z", "sigma", *b2n, *[f"p_{c}" for c in depth]))
@@ -338,16 +356,45 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
     return preds
 
 
+def fit_gbdt(m: str, seed: int, R: dict, meta: dict) -> None:
+    """LightGBM comparators on the same rows (E08 settings): B1, B2n, and B2n-p (previous-day depth)."""
+    from valleycast.gbdt import fit_quantiles, predict as gpredict
+    path = CACHE / f"gbdt_{m}_s{seed}.npz"
+    if path.exists():
+        return
+    cols = list(meta["B1" if m == "B1" else "B2n"])
+    use = (lambda df: df.drop(meta["depth"]).rename({f"p_{c}": c for c in meta["depth"]})) if m == "B2n-p" else (lambda df: df)  # noqa: E731
+    tr = use(R["train"])
+    t0 = time.perf_counter()
+    bs = fit_quantiles(tr.filter(pl.col("day").is_in(FIT_DAYS)), tr.filter(pl.col("day").is_in(VAL_DAYS)),
+                       cols, "z", QUANTILES, seed=seed)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    np.savez(path, **{k: gpredict(bs, use(R[k]), cols) for k in ("cal", "test")})
+    print(f"gbdt_{m} s{seed} fit {time.perf_counter() - t0:.0f}s iters {[b.best_iteration for b in bs]}", flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arms", nargs="+", default=list(ARMS))
+    ap.add_argument("--arms", nargs="*", default=list(ARMS))
     ap.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     ap.add_argument("--no-summary", action="store_true", help="cluster runs: forecasts only (summary needs E08 caches)")
+    ap.add_argument("--split", choices=list(SPLITS), default="r")
+    ap.add_argument("--gbdt", nargs="*", default=[], help="LightGBM comparators to fit on these rows: B1 B2n B2n-p")
+    ap.add_argument("--rows-only", action="store_true", help="build the row cache and exit")
     args = ap.parse_args()
+    configure(args.split)
     torch.set_num_threads(4)
     R = rows()
     meta = json.loads((CACHE / "rows_meta.json").read_text())
+    if args.rows_only:
+        print({k: v.height for k, v in R.items()})
+        return
+    for s in args.seeds:
+        for m in args.gbdt:
+            fit_gbdt(m, s, R, meta)
     need_grid = any(ARMS[a].get("seq") for a in args.arms)
+    if not args.arms:
+        need_grid = False
     grid = Grid(load_grid()) if need_grid else None
     print({k: v.height for k, v in R.items()}, "device", dev, flush=True)
     for s in args.seeds:
@@ -362,9 +409,12 @@ def summarize(R: dict) -> None:
     y, sig, days = te["y"].to_numpy(), te["sigma"].to_numpy(), te["day"].to_numpy()
     order = sorted(set(days.tolist()))
     L = {}
-    for m in ("B1", "B2n", "B2n-p"):  # E08 GBDT, 10-seed ensembles, same rows
-        q = np.mean([np.sort(np.load(f"data/forecasts/e08/{m}_s{s}.npz")["test"], 1) for s in range(10)], 0)
-        L[f"gbdt_{m}"] = e08.per_day_loss(y, q * sig[:, None], days, order)
+    for m in ("B1", "B2n", "B2n-p"):  # split R: E08 GBDT 10-seed ensembles; main: fit_gbdt seeds; same rows
+        fs = ([f"data/forecasts/e08/{m}_s{s}.npz" for s in range(10)] if SPLIT == "r"
+              else sorted(CACHE.glob(f"gbdt_{m}_s*.npz")))
+        if fs:
+            q = np.mean([np.sort(np.load(f)["test"], 1) for f in fs], 0)
+            L[f"gbdt_{m}"] = e08.per_day_loss(y, q * sig[:, None], days, order)
     seeds_done = {}
     for a in ARMS:
         fs = sorted(CACHE.glob(f"{a}_s*.npz"))
@@ -380,13 +430,13 @@ def summarize(R: dict) -> None:
         ("hyb_L1", "mlp_B1"), ("hyb_mae", "hyb_full"), ("hyb_causal", "hyb_full"), ("gbdt_B2n", "gbdt_B1"),
         ("hyb_full", "gbdt_B2n"), ("hyb_plac", "hyb_L1"), ("hyb_L1_tod", "hyb_L1"), ("hyb_plac_tod", "hyb_L1_tod"),
         ("hyb_full_tod", "hyb_plac_tod"), ("hyb_full_tod", "hyb_L1_tod"), ("mlp_B1_tod", "mlp_B1"),
-        ("hyb_full_tod", "gbdt_B2n"), ("dlob_full", "dlob_touch"), ("dlob_full", "dlob_plac"),
+        ("hyb_full_tod", "gbdt_B2n"), ("gbdt_B2n", "gbdt_B2n-p"), ("dlob_full", "dlob_touch"), ("dlob_full", "dlob_plac"),
         ("dlob_plac", "dlob_touch"), ("dlob_full", "gbdt_B2n"), ("hyb_full", "dlob_full")]
-    res = {"meta": {"experiment": "e14_seq", "exploratory": True, "split": "R", "seeds_per_arm": seeds_done,
+    res = {"meta": {"experiment": "e14_seq", "exploratory": True, "split": SPLIT, "seeds_per_arm": seeds_done,
                     "T_steps": T, "rows_test": te.height},
            "pinball": {k: float(v.mean()) for k, v in L.items()},
            "pairs": {f"{a} vs {b}": e08.day_boot(L[a], L[b]) for a, b in pairs if a in L and b in L}}
-    (OUT / "e14_seq.json").write_text(json.dumps(res, indent=1) + "\n")
+    (OUT / ("e14_seq.json" if SPLIT == "r" else f"e14_seq_{SPLIT}.json")).write_text(json.dumps(res, indent=1) + "\n")
     for k, r in res["pairs"].items():
         print(f"{k}: {100 * r['skill']:+.3f}% [{100 * r['ci95'][0]:+.3f}, {100 * r['ci95'][1]:+.3f}] {r['days_better']}/{r['days']}")
 
