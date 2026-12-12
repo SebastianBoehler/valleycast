@@ -21,8 +21,9 @@ import polars as pl
 
 from valleycast import perp, splits
 from valleycast.baselines import apply_scale, conformal_scale
+from valleycast.dataset import book_path as spot_book_path
 from valleycast.download import day_dir
-from valleycast.features import add_sigma, build, feature_set_b2n, feature_sets, scoring_origins
+from valleycast.features import _asof, add_sigma, build, feature_set_b2n, feature_sets, scoring_origins
 from valleycast.gbdt import fit_quantiles, predict
 from valleycast.metrics import QUANTILES, summarize
 
@@ -39,18 +40,31 @@ SPOT_COLS = ["ts", "mid", "ret_1s", "ret_5s", "ret_30s", "rv_30s"]
 DAY_MS = 86_400_000
 
 
-def _perp_block(spot: pl.DataFrame, up: pl.DataFrame, tr: pl.DataFrame) -> pl.DataFrame:
+def _perp_block(spot: pl.DataFrame, up: pl.DataFrame, tr: pl.DataFrame, ref: pl.DataFrame | None = None) -> pl.DataFrame:
     parts = []
     for D in DELAYS:
-        f = perp.features(spot, up, tr, D).select("ts", *perp.FEATURES, "valid_p")
+        f = perp.features(spot, up, tr, D, basis_ref=ref).select("ts", *perp.FEATURES, "valid_p")
         f = f.rename({c: f"{c}@{D}" for c in [*perp.FEATURES, "valid_p"]})
         parts.append(f.drop("ts") if parts else f)
     return pl.concat(parts, how="horizontal")
 
 
+def _spot_ref(day: date, ts: pl.Series) -> pl.DataFrame:
+    """Spot mid and 1/5/30 s returns of `day`, shifted +24 h and taken as-of the next day's origins `ts`."""
+    b = pl.read_parquet(spot_book_path(DATA, "BTCUSDT", day), columns=["ts", "mid"]).unique("ts", keep="last")
+    b = b.sort("ts").with_columns(pl.col("ts") + DAY_MS)
+    o = pl.DataFrame({"ts": ts})
+    r = _asof(o, b, 0, ["mid"], "")
+    for L in perp.LOOKBACKS_S:
+        r = r.join(_asof(o, b, L * 1000, ["mid"], f"_m{L}"), on="ts")
+    return r.select("ts", "mid", **{f"ret_{L}s": 1e4 * (pl.col("mid") / pl.col(f"mid_m{L}") - 1) for L in perp.LOOKBACKS_S})
+
+
 def _feat_one(kind: str, day: date) -> str:
     """Real P (same-day perp stream) and placebo P (previous calendar day's perp stream, shifted by
-    +24 h, against today's spot: mixed spot/perp features are recomputed, not copied)."""
+    +24 h). Perp-minus-spot returns and the vol ratio use today's spot. The basis level and its
+    changes use the previous day's spot too, i.e. yesterday's basis at the same time
+    (prereg amendment 2)."""
     spot = None
     for tag, src_day, shift in (("", day, 0), ("_plac", day - timedelta(days=1), DAY_MS)):
         path = FEAT / f"{kind}{tag}" / f"{day.isoformat()}.parquet"
@@ -59,10 +73,12 @@ def _feat_one(kind: str, day: date) -> str:
         if spot is None:
             spot = pl.read_parquet(E04 / kind / f"{day.isoformat()}.parquet", columns=SPOT_COLS)
         up, tr = perp.load(DATA, "BTCUSDT", src_day)
+        ref = None
         if shift:
             up, tr = up.with_columns(pl.col("ts") + shift), tr.with_columns(pl.col("ts") + shift)
+            ref = _spot_ref(src_day, spot["ts"])
         path.parent.mkdir(parents=True, exist_ok=True)
-        _perp_block(spot, up, tr).write_parquet(path)
+        _perp_block(spot, up, tr, ref).write_parquet(path)
     return str(day)
 
 

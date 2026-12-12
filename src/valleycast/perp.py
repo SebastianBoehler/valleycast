@@ -87,8 +87,13 @@ def load(root: Path, symbol: str, day: date) -> tuple[pl.DataFrame, pl.DataFrame
     return _updates(root, symbol, day), _trades(root, symbol, day)
 
 
-def features(spot: pl.DataFrame, up: pl.DataFrame, tr: pl.DataFrame, delay_ms: int) -> pl.DataFrame:
-    """Append feature set P (as-of t - delay_ms) and `valid_p` to spot rows (needs ts, mid, ret_*s, rv_30s)."""
+def features(spot: pl.DataFrame, up: pl.DataFrame, tr: pl.DataFrame, delay_ms: int,
+             basis_ref: pl.DataFrame | None = None) -> pl.DataFrame:
+    """Append feature set P (as-of t - delay_ms) and `valid_p` to spot rows (needs ts, mid, ret_*s, rv_30s).
+
+    basis_ref (placebo only): spot legs (ts, mid, ret_1s/5s/30s) for the basis level and basis changes.
+    The placebo uses the previous day's spot, so its basis is the previous day's basis at the same time
+    instead of a 24 h price change."""
     q = spot.select("ts").with_columns(qts=pl.col("ts") - delay_ms)
     ucols = ["p_mid", "p_c_rv", "p_c_ofi0", "p_c_bad", "p_l1_imb", "p_cum5_imb", "p_top5"]
     tcols = ["p_c_tsv", "p_c_tv", "p_c_tn"]
@@ -100,6 +105,11 @@ def features(spot: pl.DataFrame, up: pl.DataFrame, tr: pl.DataFrame, delay_ms: i
         return a.join(b, on="ts").rename({"ts": "qts"})
 
     df = spot.with_columns(qts=pl.col("ts") - delay_ms).join(at(0, ""), on="qts", how="left")
+    if basis_ref is None:
+        df = df.with_columns(b_mid=pl.col("mid"), **{f"b_ret_{L}s": pl.col(f"ret_{L}s") for L in LOOKBACKS_S})
+    else:
+        df = df.join(basis_ref.select("ts", b_mid="mid", **{f"b_ret_{L}s": f"ret_{L}s" for L in LOOKBACKS_S}),
+                     on="ts", how="left")
     for L in (*LOOKBACKS_S, MASK_BACK_S):
         df = df.join(at(L * 1000, f"_m{L}"), on="qts", how="left")
     rv30p = ((pl.col("p_c_rv") - pl.col("p_c_rv_m30")) / 30).clip(0).sqrt()
@@ -112,9 +122,9 @@ def features(spot: pl.DataFrame, up: pl.DataFrame, tr: pl.DataFrame, delay_ms: i
         dv = pl.col("p_c_tv") - pl.col(f"p_c_tv_m{L}")
         ex[f"p_timb_{L}s"] = pl.when(dv > 0).then((pl.col("p_c_tsv") - pl.col(f"p_c_tsv_m{L}")) / dv).otherwise(0.0)
         ex[f"p_ltn_{L}s"] = (pl.col("p_c_tn") - pl.col(f"p_c_tn_m{L}")).cast(pl.Float64).log1p()
-    ex["p_basis_bp"] = basis(pl.col("p_mid"), pl.col("mid"))
+    ex["p_basis_bp"] = basis(pl.col("p_mid"), pl.col("b_mid"))
     for L in LOOKBACKS_S:
-        smid_l = pl.col("mid") / (1 + pl.col(f"ret_{L}s") / 1e4)
+        smid_l = pl.col("b_mid") / (1 + pl.col(f"b_ret_{L}s") / 1e4)
         ex[f"p_basis_chg_{L}s"] = ex["p_basis_bp"] - basis(pl.col(f"p_mid_m{L}"), smid_l)
     ex["p_l1_imb"] = pl.col("p_l1_imb")
     ex["p_cum5_imb"] = pl.col("p_cum5_imb")
