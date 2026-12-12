@@ -4,7 +4,7 @@
 # rsynced from the workstation; forecasts land in data/forecasts/e14/ and are summarised locally.
 #   sbatch --array=0-8 scripts/slurm/e14_dlob.sbatch
 #SBATCH --job-name=vc-e14-dlob
-#SBATCH --partition=h100-ferranti
+#SBATCH --partition=h100-ferranti,h100-preemptable-ferranti
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=80G

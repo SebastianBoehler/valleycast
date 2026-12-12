@@ -4,7 +4,7 @@
 # (rsync from the workstation) and the uv env from `uv sync --group tsfm`.
 #   sbatch --array=0-7 scripts/slurm/e03_tsfm.sbatch
 #SBATCH --job-name=vc-e03-tsfm
-#SBATCH --partition=h100-ferranti
+#SBATCH --partition=h100-ferranti,h100-preemptable-ferranti
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
