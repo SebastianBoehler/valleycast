@@ -692,3 +692,23 @@ numbers are not rerun. `eligible_at_t` now also requires an update at or after t
 same file. **E12 amendment** (before any forward day was scored and before the E12 manifest
 exists): the secondary eligible-at-t rows use this corrected definition. Primary E12 rows (E04
 valid) are unchanged.
+
+## 2026-12-13 · Audit round (GPT-6.3 and Opus, independent; briefs in `docs/review/`) — first fixes
+GPT-6.3 (`docs/review/2026-12-13-audit-gpt-6.3.md`) reproduced all 18 E03 daily loss series to
+< 2e−15 bp and found no horizon, unit, decile-order or cross-origin error. Findings acted on:
+- **Missing registered cell.** The prereg implies 16 TSFM configurations; 15 were run (the
+  cluster array omitted Chronos-3-base `cov-b1`; the "17" above counted B0v/B1/B2n wrongly). The
+  cell is now submitted (completion after inspection, disclosed here). Chronos-2 `cov-b2n`'s
+  Holm win vs B0v is marginal (tail 21/4000 passes .05/9, fails .05/10) and is not relied on.
+- **Midnight label** fixed in `eligible_at_t` (see E11 entry; E12 amendment 1).
+- **Flat price windows (verified, model behaviour).** 23 of 45 934 E03 test origins have a
+  512 s level context with a single mid (21 on 2026-10-04 01:49–04:50 UTC, 2 on 10-10). They are
+  genuine: in each window the book updated 3 700–4 700 times, level-1 sizes changed hundreds of
+  times and 99–122 trades printed, with the spread pinned at one tick. Chronos-3-small on such a
+  window returns deciles 0, 0, 0, +0.09, +2.2, +15, +31, +63, +148 bp, identically batched and
+  solo; one tick of movement at the end shrinks the upper tail to +23 bp, and the same window
+  centred at zero gives all-zero deciles. So Chronos-3 treats a constant positive series as
+  one-sided (intermittent-demand-like) — a failure mode of zero-shot level inputs on
+  tick-constrained prices, not a wrapper bug. Sensitivity (GPT-6.3, diagnostic only): zeroing
+  forecasts on input-flat windows moves Chronos-3-base level from −3.52 % to −1.02 % vs B0v;
+  return-input arms change by < 0.001 pp. Registered raw scores stand.
