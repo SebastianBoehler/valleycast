@@ -10,6 +10,7 @@ dependencies = [
   "pyarrow>=17",
   "orjson>=3.10",
   "requests>=2.32",
+  "lightgbm>=4.7.0",
 ]
 
 [dependency-groups]

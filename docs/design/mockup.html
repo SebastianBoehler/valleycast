@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valleycast · Synthetic paused study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1015;color:#edf1f5;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+ height:100svh;min-height:650px;display:grid;grid-template-rows:62px 1.65fr 56px 1fr 60px;padding:0 32px}
+header,footer,section,nav,aside{display:flex;align-items:center;gap:24px}
+header{border-bottom:1px solid #29313a}
+footer,section{border-top:1px solid #29313a}
+b{font-size:16px;font-weight:600}
+code,time,small{font:13px Menlo,monospace;font-variant-numeric:tabular-nums}
+small,time,nav,em{color:#a7b3bf;font-style:normal}
+strong{font:500 19px Menlo,monospace}
+time,aside{margin-left:auto}
+canvas{display:block;width:100%;height:100%;min-height:0;min-width:0}
+nav{height:100%}
+nav span{display:grid;align-items:center;height:100%}
+.selected{color:#edf1f5;box-shadow:inset 0 -2px}
+code{color:#c4a4ff}
+aside{gap:20px}
+em{margin-right:8px;font:13px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+hr{overflow:visible;margin:0;flex:1;height:2px;border:0;background:linear-gradient(to right,#a7b3bf 61%,#36404c 61%);position:relative}
+hr:after{content:"";position:absolute;background:#edf1f5;width:10px;height:10px;border-radius:50%;left:61%;top:-4px}
+footer span:last-child{font-weight:600}
+@media(max-width:760px){
+ body{padding:0 16px;grid-template-rows:76px 1.15fr 88px 1fr 64px;min-height:690px}
+ header,section{flex-wrap:wrap;gap:0 16px;align-content:center}
+ time{width:100%;margin:7px 0 0}
+ strong{margin-left:auto;font-size:16px}
+ small,time,code{font-size:12px}
+ nav{height:44px;width:100%;justify-content:space-between;gap:0}
+ aside{margin:0;height:44px;width:100%;justify-content:space-between;gap:0}
+ footer{gap:16px}
+}
+</style>
+<header><b>BTC/USDT</b><strong>46,300.05</strong><small>spread 0.10</small><time>2026-12-08　16:14:55.0 UTC</time></header>
+<canvas id="book" aria-label="Synthetic cumulative depth in BTC, bids left and asks right"></canvas>
+<section>
+ <nav><span>B1 Top of book</span><span class="selected">B2 Deeper book</span><span>Models</span></nav>
+ <aside><code><em>Median</em>+0.8 bp</code><code><em>80%</em>−4.4 … +5.1 bp</code></aside>
+</section>
+<canvas id="price" aria-label="Mid-price history and five-second forecast deciles"></canvas>
+<footer><span>Play</span><small>4×</small><hr><span>Reveal</span></footer>
+<script>
+const $ = id => document.getElementById(id)
+const sin = Math.sin, abs = Math.abs, floor = Math.floor
+const ink = '#edf1f5', muted = '#a7b3bf', violet = '#c4a4ff', bg = '#0c1015'
+const ramps = [[[16,36,43],[34,127,132],[132,219,207]],[[43,31,24],[180,111,52],[255,205,136]]]
+let seed = 43
+const rand = () => (seed = seed * 16807 % 2147483647)/2147483647
+const mid = [0]
+for(let i=1;i<=900;i++){
+ const jump = rand()<.19 ? (rand()-.49)*12 : (rand()-.5)*.4
+ mid.push(Math.round((mid[i-1]*.991+jump)*10)/10)
+}
+const walls = ramps.map(()=>Array.from({length:24},()=>[rand()*235,rand()*3.4,rand()*10,rand()*2]))
+function depth(i,p){
+ const d = abs(p-mid[i])
+ let v = d*(.11+.019*sin(i*.023+p*.005)) + 1.8*Math.log1p(d/4)
+ for(const [x,size,phase,speed] of walls[+(p>mid[i])]){
+   if(d>x) v+=size*(.6+.34*sin(floor(i/12)*speed*.13+phase))
+ }
+ return Math.min(70,v)
+}
+function color(side,v,light){
+ const r=ramps[+side], j=v>=.5?1:0, f=2*v-j
+ return 'rgb('+r[j].map((c,k)=>Math.round((c+(r[j+1][k]-c)*f)*light)).join(',')+')'
+}
+function plot(el,draw){
+ const w=el.clientWidth,h=el.clientHeight,phone=w<700
+ const c=el.getContext('2d')
+ el.width=w*2;el.height=h*2;c.scale(2,2)
+ c.font=(phone?11:12)+'px Menlo,monospace'
+ function label(str,x,y,align='center',col=muted){
+   c.fillStyle=col;c.textAlign=align;c.fillText(str,x,y)
+ }
+ function line(points,col,width=1){
+   c.beginPath();for(const [x,y] of points)c.lineTo(x,y)
+   c.strokeStyle=col;c.lineWidth=width;c.stroke()
+ }
+ draw({w,h,c,phone,line,label})
+}
+function valley({w,h,c,phone,line,label}){
+ function pos(i,p,v=0){
+   const z=1/(1+i/(phone?580:360))
+   return [w*(.5+(phone?.39:.455)*z*p/232),h*(.88-(1-z)*(phone?1.13:.94)-.43*z*v/70)]
+ }
+ for(let p=-200;p<=200;p+=100)line([pos(-25,p),pos(900,p)],'#29313a')
+ for(let i=0;i<=900;i+=100)line([pos(i,-232),pos(i,232)],'#29313a')
+ const prev=[[],[]]
+ for(let i=900;i>=0;i--){
+   for(const s of [-1,1]){
+     const side=s>0, pts=[], values=[], old=prev[+side]
+     for(let k=0;k<=125;k++){
+       const p=mid[i]+(232*s-mid[i])*k/125
+       const v=depth(i,p)
+       pts.push(pos(i,p,v));values.push(v)
+       if(!k)continue
+       const shade=.95-.49*i/900+.12*Math.min(1,v-values[k-1])
+       const col=color(side,Math.sqrt(v/70)**1.55,shade)
+       line(pts.slice(-2),col,1.35)
+       if(old.length){
+         c.beginPath()
+         for(const pt of [pts[k-1],pts[k],old[k],old[k-1]])c.lineTo(...pt)
+         c.fillStyle=col;c.fill()
+       }
+     }
+     if(i%100===0)line(pts,'#ffffff40',.8)
+     if(!i)line(pts,side?'#ffcd88':'#84dbcf',1.25)
+     prev[+side]=pts
+   }
+ }
+ const path=mid.map((p,i)=>pos(i,p))
+ line(path,bg,3);line(path,ink,1.4)
+ for(const p of phone?[-150,0,150]:[-200,-100,0,100,200]){
+   const [x,y]=pos(-25,p)
+   label((46300+p).toLocaleString('en-US'),x,y+16)
+ }
+ label('Bid',w*.17,32,'left','#84dbcf');label('Ask',w*.83,32,'right','#ffcd88')
+ const [a,b]=pos(0,-232)
+ for(const v of [0,30,60]){
+   const y=pos(0,-232,v)[1]
+   line([[a-4,y],[a+1,y]],'#a7b3bf')
+   label(v,a-7,y+4,'right')
+ }
+ label('BTC',a-5,pos(0,-232,60)[1]-14,'right')
+}
+function chart({w,h,c,phone,line,label}){
+ const right=w-(phone?53:68), horizon=phone?15:45
+ const x=t=>right*(t+horizon)/(horizon+6), y=p=>12+(h-50)*(.5-p/100)
+ const n=horizon*10
+ for(let i=n;i>0;i--){
+   for(let p=-50;p<=50;p+=.5){
+     const d=depth(i,p)
+     c.fillStyle=color(p>mid[i],Math.min(1,d/44)**.76*.85,1)
+     c.fillRect(x(-i/10),y(p),x(.1)-x(0)+(i===1?0:.5),(h-50)/200+.5)
+   }
+ }
+ for(let p=-40;p<=40;p+=20){
+   line([[0,y(p)],[right,y(p)]],'#ffffff1c')
+   label((46300+p).toLocaleString('en-US'),w,y(p)+4,'right')
+ }
+ for(let t=-horizon;t<=0;t+=horizon/3){
+   line([[x(t),12],[x(t),h-38]],t?'#ffffff19':'#a7b3bf')
+   label(t?'−'+abs(t)+'s':'0',x(t),h-13,t===-horizon?'left':'center')
+ }
+ const pts=[]
+ for(let i=n;i>=0;i--)pts.push([x(-i/10),y(mid[i])],[x(Math.min(0,(1-i)/10)),y(mid[i])])
+ line(pts,bg,3.8)
+ for(const s of [-1,1])line(pts.map(([a,b])=>[a,b+s*.05*(h-50)/100]),s>0?'#84dbcf':'#ffcd88',1)
+ line(pts,ink,1.65)
+ const X=x(5), Y=q=>y(q*4.63)
+ line([[X,Y(-4.4)],[X,Y(5.1)]],violet,1.5)
+ line([[X,Y(-1.3)],[X,Y(2.4)]],violet,6)
+ for(const q of [-4.4,-2.5,-1.3,-.2,.8,1.5,2.4,3.5,5.1]){
+   const a=q===.8?12:abs(q)>4?8:4
+   line([[X-a,Y(q)],[X+a,Y(q)]],violet,q===.8?3:1.5)
+ }
+ label('+5s',X,h-13,'center',violet)
+}
+function render(){plot($('book'),valley);plot($('price'),chart)}
+render();onresize=render
+</script>
+</html>

@@ -1,5 +1,9 @@
 # valleycast
 
+![Order-book valley viewer, paused with the B0 forecast whisker for mid at t+5 s](docs/img/valley-paused-forecast.png)
+
+<sub>[viz/](viz/README.md): cumulative bid/ask depth at 100 ms on an absolute price axis (top), depth heatmap with exact top-10 levels (bottom). Violet = model forecast for t+5 s, red = what happened ([revealed](docs/img/valley-revealed.png), [playing](docs/img/valley-playing.png)).</sub>
+
 **Does the shape and recent movement of deeper order-book liquidity tell us anything about
 the next BTC mid-price move that recent prices and the best quotes don't already tell us?**
 

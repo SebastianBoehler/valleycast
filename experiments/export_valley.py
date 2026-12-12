@@ -3,17 +3,27 @@
 Writes viz/data/<name>.js defining window.VALLEY_SEGMENTS[<name>] = {...} so the page also
 works from file:// without a server.
 
-Surface: for each second t and each absolute price p on a fixed grid, cumulative resting size
-from the touch out to p (asks above the ask, bids below the bid, 0 between). Built from the
-exact top-10 levels near the touch and the cumulative bp bands further out, linearly
-interpolated in price. Forecasts are out-of-sample deciles of the 5 s mid change.
+Book frames (format 2): the book is sampled as-of every `--frame-ms` (default 100 ms) from the
+per-update replay rows. For each frame and side we store the cumulative-depth curve as up to 17
+(price, cumulative BTC) knots: the exact top-10 level prices first, then the cumulative bp bands
+that lie beyond the 10th level. The viewer evaluates depth at any price by linear interpolation
+between knots (0 inside the spread) on the GPU, so the price resolution is not fixed here.
 
-    uv run python experiments/export_valley.py --day 2026-12-08 --target-range-bp 60
+Encoding: prices as uint16 ticks (0.1 USD) above `price_base`, cumulative sizes as uint16 on a
+log1p scale, delta-coded along time, column-major, gzipped, base64. Decoded in the page with
+DecompressionStream, which also works from file://.
+
+Forecasts stay per second (deciles of the 5 s mid change in bp, one dict entry per model, NaN
+where a model has no forecast); this day is a test day, so they are out-of-sample.
+
+    uv run python experiments/export_valley.py --day 2026-12-08 --chronos
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import gzip
 import json
 from datetime import date
 from pathlib import Path
@@ -23,13 +33,16 @@ import polars as pl
 
 from valleycast import splits
 from valleycast.baselines import VolScaled, add_vol
-from valleycast.dataset import grid_path, load_days
+from valleycast.dataset import book_path, grid_path, load_days
 from valleycast.replay import BAND_BPS
 from valleycast.tsfm import make_origins
 
 DATA = Path("data")
-N_PRICE = 140
 H = 5
+N_LEV = 10
+N_KNOT = N_LEV + len(BAND_BPS)  # 17 knots per side
+TICK = 0.1
+C0 = 1e-4  # BTC; log1p scale reference for size quantisation
 
 
 def pick_window(g: pl.DataFrame, length: int, target_bp: float) -> int:
@@ -47,34 +60,45 @@ def pick_window(g: pl.DataFrame, length: int, target_bp: float) -> int:
     return best
 
 
-def side_curve(row: dict, side: str, mid: float) -> tuple[np.ndarray, np.ndarray]:
-    """Cumulative depth as a function of absolute price for one side (monotone in distance)."""
-    px = np.array([row[f"{side}_px_{i}"] for i in range(10)])
-    sz = np.array([row[f"{side}_sz_{i}"] for i in range(10)])
-    cum = np.cumsum(sz)
+def book_frames(day: date, t0_ms: int, n: int, frame_ms: int) -> pl.DataFrame:
+    """Book state as-of each frame time (last replay row with ts <= frame ts)."""
+    cols = ["ts"] + [f"{s}_{k}_{i}" for s in ("bid", "ask") for k in ("px", "sz") for i in range(N_LEV)] \
+        + [f"{s}_depth_{b}bp" for s in ("bid", "ask") for b in BAND_BPS]
+    t1 = t0_ms + (n - 1) * frame_ms
+    b = (pl.scan_parquet(book_path(DATA, "BTCUSDT", day)).select(cols)
+         .filter(pl.col("ts").is_between(t0_ms - 60_000, t1)).collect().sort("ts"))
+    frames = pl.DataFrame({"ts": t0_ms + np.arange(n, dtype=np.int64) * frame_ms})
+    return frames.join_asof(b, on="ts", strategy="backward")
+
+
+def side_knots(f: pl.DataFrame, side: str) -> tuple[np.ndarray, np.ndarray]:
+    """(N, 17) knot prices and cumulative sizes, ordered outward from the touch."""
+    px = np.column_stack([f[f"{side}_px_{i}"].to_numpy() for i in range(N_LEV)])
+    sz = np.column_stack([f[f"{side}_sz_{i}"].to_numpy() for i in range(N_LEV)])
+    for i in range(1, N_LEV):  # thin book: missing level -> repeat previous price with size 0
+        miss = ~np.isfinite(px[:, i])
+        px[miss, i], sz[miss, i] = px[miss, i - 1], 0.0
+    sz = np.nan_to_num(sz)
+    cum = np.cumsum(sz, axis=1)
+    bid0, ask0 = f["bid_px_0"].to_numpy(), f["ask_px_0"].to_numpy()
+    mid = (bid0 + ask0) / 2
     sign = 1 if side == "ask" else -1
-    band_px = np.array([mid * (1 + sign * b * 1e-4) for b in BAND_BPS])
-    band_cum = np.array([row[f"{side}_depth_{b}bp"] for b in BAND_BPS])
-    # keep band points beyond the 10th level only; enforce monotone cumulative size
-    far = (band_px > px[-1]) if side == "ask" else (band_px < px[-1])
-    p = np.concatenate([px, band_px[far]])
-    c = np.maximum.accumulate(np.concatenate([cum, band_cum[far]]))
-    dist = np.abs(p - mid)
-    order = np.argsort(dist)
-    return dist[order], c[order]
+    band_px = mid[:, None] * (1 + sign * np.asarray(BAND_BPS)[None, :] * 1e-4)
+    band_c = np.column_stack([f[f"{side}_depth_{b}bp"].to_numpy() for b in BAND_BPS])
+    # bands inside the 10th level carry no extra information: collapse them onto the 10th knot
+    near = (band_px <= px[:, -1:]) if side == "ask" else (band_px >= px[:, -1:])
+    band_px = np.where(near, px[:, -1:], band_px)
+    band_c = np.where(near, cum[:, -1:], band_c)
+    p = np.concatenate([px, band_px], axis=1)
+    c = np.maximum.accumulate(np.concatenate([cum, band_c], axis=1), axis=1)
+    return p, c
 
 
-def surface(rows: list[dict], grid: np.ndarray) -> np.ndarray:
-    out = np.zeros((len(rows), len(grid)), dtype=np.float32)
-    for t, r in enumerate(rows):
-        mid, bid, ask = r["mid"], r["bid_px_0"], r["ask_px_0"]
-        for side, mask in (("ask", grid >= ask), ("bid", grid <= bid)):
-            d, c = side_curve(r, side, mid)
-            gd = np.abs(grid[mask] - mid)
-            # from the touch (distance of best level, size 0 just inside) outward
-            out[t, mask] = np.interp(gd, np.concatenate([[d[0] - 1e-9], d]), np.concatenate([[0.0], c]),
-                                     right=c[-1])
-    return out
+def pack(cols: np.ndarray) -> str:
+    """uint16 (N, K) -> delta along time, column-major, gzip, base64."""
+    d = np.diff(cols.astype(np.int64), axis=0, prepend=0) % 65536
+    raw = np.ascontiguousarray(d.astype("<u2").T).tobytes()
+    return base64.b64encode(gzip.compress(raw, 9, mtime=0)).decode()
 
 
 def main() -> None:
@@ -82,24 +106,43 @@ def main() -> None:
     ap.add_argument("--day", type=date.fromisoformat, default=date(2026, 12, 8))
     ap.add_argument("--length", type=int, default=600)
     ap.add_argument("--target-range-bp", type=float, default=60)
-    ap.add_argument("--margin-bp", type=float, default=18)
+    ap.add_argument("--frame-ms", type=int, default=100)
     ap.add_argument("--name", default=None)
     ap.add_argument("--chronos", action="store_true", help="also export Chronos-2 zero-shot deciles")
     args = ap.parse_args()
     if args.day not in splits.TEST:
         raise SystemExit("export test days only (out-of-sample forecasts)")
+    if 1000 % args.frame_ms:
+        raise SystemExit("--frame-ms must divide 1000")
     name = args.name or f"{args.day.isoformat()}"
 
     g = pl.read_parquet(grid_path(DATA, "BTCUSDT", args.day))
     g = add_vol(g)
     s = pick_window(g, args.length, args.target_range_bp)
     seg = g.slice(s, args.length + H)
-    rows = seg.to_dicts()
-    mids = seg["mid"].to_numpy()
-    lo = mids.min() * (1 - args.margin_bp * 1e-4)
-    hi = mids.max() * (1 + args.margin_bp * 1e-4)
-    price_grid = np.linspace(lo, hi, N_PRICE)
-    surf = surface(rows, price_grid)
+    t0_ms = int(seg["ts"][0])
+    per_s = 1000 // args.frame_ms
+    n = (args.length + H) * per_s - per_s + 1  # frames 0 .. (length+H-1) s inclusive
+
+    f = book_frames(args.day, t0_ms, n, args.frame_ms)
+    knots = {sd: side_knots(f, sd) for sd in ("bid", "ask")}
+    mid = (f["bid_px_0"].to_numpy() + f["ask_px_0"].to_numpy()) / 2
+    # frames on whole seconds must agree with the 1 s grid the forecasts were made on
+    assert np.allclose(mid[::per_s], seg["mid"].to_numpy(), atol=1e-6), "frame/grid mid mismatch"
+
+    all_p = np.concatenate([knots[sd][0] for sd in knots], axis=1)
+    all_c = np.concatenate([knots[sd][1] for sd in knots], axis=1)
+    assert np.isfinite(all_p).all() and np.isfinite(all_c).all()
+    price_base = float(np.floor(all_p.min()) - 1.0)
+    qp = np.rint((all_p - price_base) / TICK)
+    if qp.max() >= 65535:
+        raise SystemExit("price span too wide for uint16 ticks")
+    c_max = float(all_c.max()) * 1.001
+    L = float(np.log1p(c_max / C0))
+    qc = np.rint(np.log1p(all_c / C0) / L * 65535)
+    # column order: bid_px[17], ask_px[17], bid_cum[17], ask_cum[17]
+    cols = np.concatenate([qp, qc], axis=1).astype(np.uint16)
+    err_c = np.abs(C0 * np.expm1(qc / 65535 * L) - all_c).max()
 
     train = add_vol(load_days(DATA, "BTCUSDT", splits.TRAIN, ["day", "mid", "valid", f"y_{H}s"])).filter("valid")
     vs = VolScaled(300, H).fit(train, f"y_{H}s")
@@ -118,28 +161,40 @@ def main() -> None:
         forecasts["Chronos-2 zero-shot"] = full
 
     payload = {
+        "format": 2,
         "name": name,
+        "symbol": "BTCUSDT",
+        "venue": "Bybit spot ob200",
         "day": args.day.isoformat(),
-        "t0_ms": int(seg["ts"][0]),
-        "dt_s": 1,
+        "t0_ms": t0_ms,
+        "length": args.length,           # seconds with a forecast origin
         "horizon_s": H,
-        "length": args.length,
-        "mid": [round(float(x), 2) for x in mids],
-        "bid": [round(float(x), 2) for x in seg["bid_px_0"]],
-        "ask": [round(float(x), 2) for x in seg["ask_px_0"]],
-        "price_grid": [round(float(x), 2) for x in price_grid],
-        "depth": [[round(float(v), 3) for v in row] for row in surf],
+        "forecast_dt_s": 1,              # forecasts_bp[model][i] is made at t0 + i s
+        "frame_ms": args.frame_ms,
+        "n_frames": n,
+        "book": {
+            "knots": N_KNOT,
+            "levels": N_LEV,
+            "columns": "bid_px[17], ask_px[17], bid_cum[17], ask_cum[17]; knots ordered outward from the touch",
+            "price_base": price_base,
+            "price_tick": TICK,
+            "cum_c0": C0,
+            "cum_log_range": L,          # cum = c0 * expm1(q / 65535 * cum_log_range)
+            "encoding": "uint16 delta-along-time mod 2^16, column-major, gzip, base64",
+            "data": pack(cols),
+        },
         "quantile_levels": [round(0.1 * i, 1) for i in range(1, 10)],
         "forecasts_bp": {k: [[round(float(x), 3) for x in r] for r in v] for k, v in forecasts.items()},
-        "note": "depth = cumulative resting BTC from the touch; forecasts = deciles of 5 s mid change, "
-                "fit on train days, this day is out-of-sample",
+        "note": "book = as-of replay state per frame (top-10 levels exact, cumulative bp bands beyond); "
+                "forecasts = deciles of 5 s mid change, fit on train days, this day is out-of-sample",
     }
     out = Path("viz/data") / f"{name}.js"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("window.VALLEY_SEGMENTS = window.VALLEY_SEGMENTS || {};\n"
                    f"window.VALLEY_SEGMENTS[{json.dumps(name)}] = {json.dumps(payload, separators=(',', ':'))};\n")
-    print(out, f"{out.stat().st_size / 1e6:.2f} MB", "window start", s, "range bp",
-          round((mids.max() - mids.min()) / mids.mean() * 1e4, 1))
+    print(out, f"{out.stat().st_size / 1e6:.2f} MB", f"{n} frames @ {args.frame_ms} ms",
+          "window start", s, "range bp", round((mid.max() - mid.min()) / mid.mean() * 1e4, 1),
+          f"max cum quant err {err_c:.2e} BTC")
 
 
 if __name__ == "__main__":
