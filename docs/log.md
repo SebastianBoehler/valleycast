@@ -525,3 +525,22 @@ the calibration days; the same updater is applied to every model):
   B0v's miscalibration.
 - Depth after recalibration: B2n vs B1 +0.244 % [+0.209, +0.277]; B2n vs placebo +0.248 %. Both
   unchanged.
+
+## 2026-12-13 · E07 — perp lead, main split (exploratory: data seen; Nov 29 – Dec 10 crash period)
+`experiments/e07_perp_lead.py --split main` → `results/e07_main.json`. 204 681 common test rows,
+12 days. Raw pinball; skill with 95 % day-bootstrap intervals.
+
+| Comparison | Skill | 95 % interval | Days better |
+|---|---|---|---|
+| B1 vs B0v | +2.72 % | [+2.31, +3.41] | 12/12 |
+| H3a: B1P vs B1 (100 ms) | −0.045 % | [−0.160, +0.119] | 6/12 |
+| H3b: B1P vs placebo | −0.066 % | [−0.233, +0.150] | 7/12 |
+| H4: B2nP vs B1P | +0.040 % | [−0.010, +0.082] | 6/12 |
+| B2nP vs B2n | +0.018 % | [−0.040, +0.116] | 8/12 |
+| delay 0 ms: B1P vs B1 / vs placebo | +0.183 % / +0.211 % | [−0.021, +0.493] / [−0.029, +0.551] | 10/12 |
+| delay ≥ 50 ms | −0.06 … −0.02 % | all include 0 (2000 ms: −0.043 %, excludes 0) | |
+
+- No delay passes. The crash-period replication agrees with split R. The perp's only
+  information sits at D = 0, and even there it is not significant on 12 days.
+- Forward day 2026-12-11 is descriptive only and excluded from E12. Pinball: B0v 0.700, B1 0.679,
+  B1P 0.678, B1P@0 0.676.
