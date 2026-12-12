@@ -171,7 +171,18 @@ def build_from(up: pl.DataFrame, tr: pl.DataFrame, origins_ms: np.ndarray, day: 
         exprs[f"band5_bid_chg_{L}s"] = pl.col("bid_depth_5bp") - pl.col(f"bid_depth_5bp_m{L}")
         exprs[f"band5_ask_chg_{L}s"] = pl.col("ask_depth_5bp") - pl.col(f"ask_depth_5bp_m{L}")
     b2_extra = [k for k in exprs if k not in b1]
-    out = f.with_columns(**exprs).select(["ts", "y", "valid", "mid", *b1, *b2_extra]).with_columns(
+    # --- B2n: scale-free depth (no absolute sizes / reach); see docs/prereg/2026-12-12-depth-replication.md
+    top5 = sum(pl.col(f"{sd}_sz_{i}") for sd in ("bid", "ask") for i in range(5))
+    imb5 = lambda b, a: (b - a) / (b + a)  # noqa: E731
+    for L in LOOKBACKS_S:
+        for k in range(1, OFI_LEVELS):
+            exprs[f"n_ofi{k}_{L}s"] = (pl.col(f"c_ofi{k}") - pl.col(f"c_ofi{k}_m{L}")) / top5
+        for sd in ("bid", "ask"):
+            exprs[f"n_band5_{sd}_rchg_{L}s"] = pl.col(f"{sd}_depth_5bp") / pl.col(f"{sd}_depth_5bp_m{L}") - 1
+        exprs[f"n_band5_imb_chg_{L}s"] = imb5(pl.col("bid_depth_5bp"), pl.col("ask_depth_5bp")) - imb5(
+            pl.col("bid_depth_5bp_m" + str(L)), pl.col("ask_depth_5bp_m" + str(L)))
+    n_extra = [k for k in exprs if k not in b1 and k not in b2_extra]
+    out = f.with_columns(**exprs).select(["ts", "y", "valid", "mid", *b1, *b2_extra, *n_extra]).with_columns(
         day=pl.lit(day.isoformat()))
     out = out.with_columns(pl.col(pl.Float64).fill_nan(None))
     return out
@@ -182,8 +193,24 @@ def feature_sets(df: pl.DataFrame) -> tuple[list[str], list[str]]:
     cols = [c for c in df.columns if c not in skip]
     b2_markers = ("cum_", "lvl_imb_", "reach_", "gap_", "band_", "band5_") + tuple(
         f"ofi{k}_" for k in range(1, OFI_LEVELS))
+    cols = [c for c in cols if not c.startswith("n_")]  # B2 = exactly the E02 set
     b1 = [c for c in cols if not c.startswith(b2_markers)]
     return b1, cols
+
+
+# Scale-free depth features re-used from the E02 set (imbalances and tick gaps only).
+DEPTH_NORMALIZED_REUSED = [
+    *[f"lvl_imb_{k}" for k in (2, 3, 4, 5)],
+    *[f"cum_imb_l{k}" for k in (2, 3, 5, 10)],
+    *[f"band_imb_{w}bp" for w in (1, 2, 5)],
+    "gap_bid_l2_ticks", "gap_ask_l2_ticks",
+]
+
+
+def feature_set_b2n(df: pl.DataFrame) -> list[str]:
+    """B1 + scale-free depth (pre-registered set DEPTH_NORMALIZED)."""
+    b1, _ = feature_sets(df)
+    return b1 + DEPTH_NORMALIZED_REUSED + [c for c in df.columns if c.startswith("n_")]
 
 
 SIGMA_FLOOR = 0.05  # bp per sqrt(s)
