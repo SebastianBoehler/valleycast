@@ -164,7 +164,8 @@ bit-exact with the research pipeline, and a viewer.
   a lead–lag relation is a property of the baseline as well as of the market.
 - Arrival-time evidence would need receive-timestamped capture, which public archives do not
   provide.
-- Main-split replications of E07 and E09: *pending*.
+- **Main split (crash), E07:** the perp adds nothing at any delay. At 0 ms: +0.18 % [−0.02, +0.49].
+  At 100 ms: −0.05 % [−0.16, +0.12]. E09's main-split replication: *pending*.
 
 ### 4.5 Foundation models (E01, E03)
 - **Zero-shot on price levels:** Chronos-2, Chronos-3-small, TimesFM-2.5 and TiRex all lose to
