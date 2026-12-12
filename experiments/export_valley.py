@@ -35,7 +35,7 @@ from valleycast import splits
 from valleycast.baselines import VolScaled, add_vol
 from valleycast.dataset import book_path, grid_path, load_days
 from valleycast.replay import BAND_BPS
-from valleycast.tsfm import make_origins
+
 
 DATA = Path("data")
 H = 5
@@ -109,6 +109,7 @@ def main() -> None:
     ap.add_argument("--frame-ms", type=int, default=100)
     ap.add_argument("--name", default=None)
     ap.add_argument("--chronos", action="store_true", help="also export Chronos-2 zero-shot deciles")
+    ap.add_argument("--lgbm", action="store_true", help="also export E02 LightGBM B1/B2 deciles (data/models/e02)")
     args = ap.parse_args()
     if args.day not in splits.TEST:
         raise SystemExit("export test days only (out-of-sample forecasts)")
@@ -148,8 +149,18 @@ def main() -> None:
     vs = VolScaled(300, H).fit(train, f"y_{H}s")
     forecasts = {"B0 vol-scaled (300 s)": vs.predict(seg.head(args.length))}
 
+    # LightGBM before torch: both ship an OpenMP runtime and segfault if torch loads first
+    if args.lgbm:
+        from valleycast.features import add_sigma, build, load_quantile_models, predict_bp
+
+        origins = t0_ms + 1000 * np.arange(args.length, dtype=np.int64)
+        feats = add_sigma(build(DATA, "BTCUSDT", args.day, origins)).sort("ts")
+        assert np.allclose(feats["mid"].to_numpy(), seg["mid"].to_numpy()[: args.length], atol=1e-6)
+        for key, label in (("B1", "B1 top of book (LightGBM)"), ("B2", "B2 deeper book (LightGBM)")):
+            forecasts[label] = predict_bp(load_quantile_models(DATA / "models" / "e02" / key), feats)
+
     if args.chronos:
-        from valleycast.tsfm import Chronos2, run
+        from valleycast.tsfm import Chronos2, make_origins, run
 
         sub = g.slice(s - 511, args.length + 511 + H).with_columns(day=pl.lit("x"))
         o = make_origins(sub, 512, H, stride=1)

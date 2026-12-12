@@ -1,6 +1,6 @@
 # Valley viewer
 
-Read the book first, then compare two estimates of the same outcome. The [static study](mockup.html) shows a synthetic pause. Its B2 values illustrate layout only. The [desktop](mockup-desktop.png) and [phone](mockup-phone.png) renders use the dark palette.
+Read the book first, then compare two estimates of the same outcome. The implemented viewer is [viz/index.html](../../viz/index.html); screenshots of it on real data are in [docs/img](../img/).
 
 ## Composition
 

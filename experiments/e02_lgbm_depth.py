@@ -28,14 +28,13 @@ import polars as pl
 
 from valleycast import splits
 from valleycast.baselines import apply_scale, conformal_scale
-from valleycast.features import build, feature_sets, scoring_origins, training_origins
+from valleycast.features import SIGMA_FLOOR, add_sigma, build, feature_sets, scoring_origins, training_origins
 from valleycast.metrics import QUANTILES, skill_vs, summarize
 
 DATA = Path("data")
 FEAT = DATA / "features" / "e02"
 OUT = Path("results")
 H = 5
-SIGMA_FLOOR = 0.05
 CRASH = {"2026-12-03", "2026-12-04", "2026-12-05"}
 SCALE_FEATURES = ["rv_30s", "rv_300s", "moves_5s", "moves_30s", "spread_ticks", "l1_log_bid", "l1_log_ask",
                   "tv_1s", "tv_5s", "tv_30s", "tn_1s", "tn_5s", "tn_30s"]
@@ -55,11 +54,6 @@ def _feat_one(kind: str, day: date) -> str:
 
 def features(kind: str, days: list[date]) -> pl.DataFrame:
     return pl.concat([pl.read_parquet(FEAT / kind / f"{d.isoformat()}.parquet") for d in days])
-
-
-def add_sigma(df: pl.DataFrame) -> pl.DataFrame:
-    s = pl.coalesce(pl.col("rv_300s"), pl.col("rv_30s"), pl.lit(SIGMA_FLOOR)).clip(SIGMA_FLOOR) * np.sqrt(H)
-    return df.with_columns(sigma=s).with_columns(z=pl.col("y") / pl.col("sigma"))
 
 
 def fit_quantiles(tr: pl.DataFrame, va: pl.DataFrame, cols: list[str], target: str, levels) -> list[lgb.Booster]:

@@ -61,7 +61,8 @@ def iter_messages(path: Path):
                     yield orjson.loads(line)
 
 
-def replay(path: Path, n_levels: int = 10, bands_bps: tuple[int, ...] = BAND_BPS) -> tuple[pl.DataFrame, ReplayQA]:
+def replay(path: Path, n_levels: int = 10, bands_bps: tuple[int, ...] = BAND_BPS,
+           max_messages: int | None = None) -> tuple[pl.DataFrame, ReplayQA]:
     bids: dict[float, float] = {}
     asks: dict[float, float] = {}
     qa = ReplayQA()
@@ -75,7 +76,9 @@ def replay(path: Path, n_levels: int = 10, bands_bps: tuple[int, ...] = BAND_BPS
     bid_band, ask_band = [], []
     nan_levels = [np.nan] * n_levels
 
-    for msg in iter_messages(path):
+    for i, msg in enumerate(iter_messages(path)):
+        if max_messages is not None and i >= max_messages:
+            break
         data = msg["data"]
         ts = int(msg["ts"])
         u = int(data["u"])

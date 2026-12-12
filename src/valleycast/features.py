@@ -184,3 +184,28 @@ def feature_sets(df: pl.DataFrame) -> tuple[list[str], list[str]]:
         f"ofi{k}_" for k in range(1, OFI_LEVELS))
     b1 = [c for c in cols if not c.startswith(b2_markers)]
     return b1, cols
+
+
+SIGMA_FLOOR = 0.05  # bp per sqrt(s)
+
+
+def add_sigma(df: pl.DataFrame, horizon_s: int = HORIZON_S) -> pl.DataFrame:
+    """Causal scale sigma = max(rv_300s | rv_30s | floor) * sqrt(h) and standardized target z = y / sigma."""
+    s = pl.coalesce(pl.col("rv_300s"), pl.col("rv_30s"), pl.lit(SIGMA_FLOOR)).clip(SIGMA_FLOOR) * np.sqrt(horizon_s)
+    return df.with_columns(sigma=s).with_columns(z=pl.col("y") / pl.col("sigma"))
+
+
+def load_quantile_models(model_dir: Path) -> list:
+    """Load the 9 decile boosters saved by experiments/e02_lgbm_depth.py (q10 … q90)."""
+    import lightgbm as lgb
+
+    return [lgb.Booster(model_file=str(model_dir / f"q{q:02d}.txt")) for q in range(10, 100, 10)]
+
+
+def predict_bp(boosters: list, df: pl.DataFrame) -> np.ndarray:
+    """Decile forecasts of the h-second mid change in bp (sorted), from z-space boosters."""
+    cols = boosters[0].feature_name()
+    X = df.select(cols).to_numpy()
+    qz = np.stack([b.predict(X) for b in boosters], axis=1)
+    return np.sort(qz, axis=1) * df["sigma"].to_numpy()[:, None]
+
