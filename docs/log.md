@@ -764,3 +764,9 @@ last 5 train days); day-weighted pinball.
   worth that much on these rows.
 - Caveat: linear QR is fitted with full-batch Adam (3000 steps, early stopping every 100); it is a
   baseline, not a tuned model.
+
+## 2026-12-13 · E12 frozen models committed (before any forward day is scored)
+`experiments/e12_forward.py fit` → 270 model files (B1, B2n, B2n-p × 10 seeds × 9 deciles) fitted
+on 2026-11-13 … 12-10 (early stopping on 12-06 … 12-10), 1 194 679 rows; SHA-256 manifest
+`results/e12_models.json` committed here. Forward days from 2026-12-14 are scored only against
+these hashes (prereg `2026-12-13-forward.md` + amendment 1).
