@@ -272,3 +272,57 @@ Defects confirmed and fixed:
 New pre-registered analysis: **E08** (`docs/prereg/2026-12-12-decomposition.md`) covers seed
 variance, scale vs direction, and stale-quote catch-up on R. It is not blind: R results have
 been seen. Its rules are fixed in advance.
+
+## 2026-12-12 · E08 — skill decomposition and training noise (split R; prereg `2026-12-12-decomposition.md`)
+`experiments/e08_decomposition.py` → `results/e08_decomposition.json`. 372 951 test rows, 23 days.
+
+**A. Training noise (10 LightGBM seeds, non-cyclic placebo).**
+
+| comparison | same-seed skills (10 seeds) | seed × day 95 % | 10-seed ensemble, day bootstrap | 3-day block bootstrap |
+|---|---|---|---|---|
+| B2n vs B1 | +0.168 … +0.256 %, 10/10 > 0 | [+0.158, +0.294] % | +0.236 % [+0.205, +0.266], 23/23 days | [+0.212, +0.266] |
+| B2n vs B2n-p (placebo) | +0.179 … +0.282 %, 10/10 > 0 | [+0.164, +0.305] % | +0.240 % [+0.214, +0.266], 23/23 | [+0.216, +0.265] |
+| B2n-p vs B1 | −0.058 … +0.047 %, 4/10 > 0 | [−0.079, +0.068] % | −0.004 % [−0.015, +0.007], 11/23 | |
+| B1 vs B0v | +6.16 … +6.26 % | [+5.96, +6.52] % | | |
+
+- D1 (depth above training noise) **holds**; D2 (depth beats its placebo) **holds**.
+- Seed noise on the depth contrast is about ±0.04 %, far below the effect.
+- With the corrected placebo, previous-day depth is worth exactly nothing (B2n-p ≈ B1). E04's
+  placebo was 0.108 % *worse* than B1, an artefact of the cyclic donor and/or one seed. That made
+  E04's "B2n vs placebo" contrast (+0.253 %) look inflated relative to B2n vs B1 (+0.146 %).
+- E04's single default-seed estimate (+0.146 %) sits below all 10 seeded fits. The seed-averaged
+  depth gain on R is **+0.22–0.24 %**.
+
+**B. Scale vs direction (seed 0).**
+
+| model | pinball | skill vs B0v | q50 loss | 80 % width | cov80 |
+|---|---|---|---|---|---|
+| B0v | 0.2709 | — | 0.3020 | 1.97 | 0.788 |
+| B0s (scale-only GBDT, E02) | 0.2633 | +2.81 % | 0.3020 | 1.99 | 0.797 |
+| B1-loc (B0v shape, B1 median) | 0.2665 | +1.59 % | 0.2981 | 1.97 | 0.796 |
+| B1-scale (B1 shape, zero median) | 0.2581 | +4.74 % | 0.3020 | 1.86 | 0.804 |
+| B1 | 0.2541 | +6.22 % | 0.2981 | 1.86 | 0.806 |
+| B2n | 0.2534 | +6.46 % | 0.2979 | 1.86 | 0.807 |
+
+- **Rule S holds: 76 % of B1's skill is conditional scale** (B1-scale / B1).
+- Location adds 1.6 % alone and 1.5 % on top of scale.
+- Correlation of B1's median with y is 0.176. Sign accuracy is 60.8 % on the 15 % of rows where
+  |median| > 0.1 σ. Half of all 5 s outcomes are exactly zero.
+- Depth's gain sits in the inner deciles (q40–q60) as well as the tails. Per-decile losses are in
+  the JSON.
+
+**C. Stale-quote catch-up.**
+- The early window (t → t+250 ms) is very predictable: B1 +9.9 % vs B0v. It is also tiny: std
+  0.24 bp vs 1.21 bp, and only 7.7 % of rows move at all.
+- The late window (t+250 ms → t+5 s), with inputs frozen at t, keeps **+5.08 %** (B1 vs B0v),
+  i.e. **82 % of the full-horizon skill**. Rule C ("mostly catch-up") **does not hold**.
+- Depth survives catch-up: late B2n vs B1 is +0.180 % [+0.155, +0.203], 23/23 days.
+- Book-age buckets: 92 % of origins sit 50–100 ms after the last book push; there are almost no
+  origins below 50 ms. The 100 ms phase cycling therefore barely varies the position within the
+  push cycle (GPT-6.3's point). Skill is lower at older book ages (B1 vs B0v 6.3 % → 4.6–4.7 %).
+
+**Bottom line for the paper.**
+- The headline 6 % is mostly a better *volatility forecast*, not direction.
+- It is not a stale-quote artefact.
+- On BTC/Bybit, depth adds a small, robust, placebo-surviving ~0.2 % that does not come from
+  training noise.
