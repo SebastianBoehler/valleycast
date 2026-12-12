@@ -34,3 +34,45 @@ Implications
   a fair input for both B1 and B2, as long as both get it.
 - Stall threshold of 1 s is tight for this feed (flags harmless 1.1 s gaps); revisit when
   defining exclusion windows — probably mask windows only around gaps > 2 s and resets.
+
+## 2026-12-12 — E02: LightGBM top-of-book (B1) vs deeper book (B2), 5 s, BTCUSDT spot
+
+Setup: train Oct 27 – Nov 23 (first 23 days fit, last 5 early-stopping), calibration
+Nov 24–28, test Nov 29 – Dec 10 (12 days, includes the Dec 3–5 crash). Target z = y / σ with
+σ = causal 300 s realized vol × √5. Shared scoring origins: one per 5 s block with 100 ms phase
+cycling (204,712 valid test origins). Features are update-anchored and pass a truncation test
+(features for origins ≤ T are bit-identical when all data after T is deleted). B1 = 32
+features (returns, realized vol, mid-move counts, spread, L1 sizes/imbalance, L1 OFI, trade
+flow); B2 = B1 + 44 (cumulative imbalance/size at levels 2–10, level imbalances 2–5, multi-level
+OFI 2–5, near-touch band imbalance/size/changes, reach, gaps). Identical LightGBM settings
+(lr 0.1, 63 leaves, min 1000/leaf, early stopping 100). Mean pinball over deciles, bp.
+
+| model | variant | pinball | 80 % cov | 80 % width (bp) | skill vs B0v [95 % day-boot CI] | days | skill vs B1 [CI] | days |
+|---|---|---|---|---|---|---|---|---|
+| B2 | raw | 1.0082 | 0.793 | 7.75 | +2.77 % [2.36, 3.46] | 12/12 | **+0.08 % [0.05, 0.11]** | 10/12 |
+| B1 | raw | 1.0090 | 0.793 | 7.80 | +2.69 % [2.28, 3.38] | 12/12 | — | |
+| B0s | raw | 1.0164 | 0.794 | 7.86 | +1.97 % [1.83, 2.07] | 12/12 | −0.74 % | 2/12 |
+| B0v | raw | 1.0368 | 0.817 | 8.93 | — | | −2.77 % | |
+| B2 | cal | 1.0082 | 0.806 | 8.06 | +2.24 % [1.81, 3.00] | 12/12 | **+0.06 % [0.02, 0.09]** | 8/12 |
+| B1 | cal | 1.0088 | 0.800 | 7.95 | +2.18 % [1.74, 2.94] | 12/12 | — | |
+| B0s | cal | 1.0246 | 0.790 | 7.78 | +0.64 % | 12/12 | −1.57 % | 0/12 |
+| B0v | cal | 1.0311 | 0.830 | 9.29 | — | | −2.23 % | |
+
+B2 vs B1 robustness: leave-one-day-out skill +0.07…+0.09 % (raw), +0.05…+0.07 % (cal);
+calm days +0.07 % / +0.04 %, crash days +0.10 % / +0.08 % (raw / cal).
+
+Reading
+- Total skill over the vol-scaled random walk is ~2.2–2.8 %, every test day, crash included.
+  Most of it is *scale*: the scale-only model B0s already gets +2.0 % raw. Direction adds
+  ~0.7–1.6 % on top.
+- Depth helps, but barely: +0.06–0.08 % pinball, CI excludes zero, robust to dropping any
+  day and present in both calm and crash days. It meets the pre-registered **"detectable"**
+  tier on the raw variant (10/12 days) and borderline on calibrated (8/12); it is ~15× short
+  of the **"material"** ≥ 1 % tier. Placebo (depth shifted by a day) still to run.
+- Most useful depth features: cumulative imbalance through levels 2–5 (`cum_imb_l2/l3/l5`),
+  i.e. near-touch queue imbalance, consistent with GPT's round-1 hypothesis. Far bands and
+  multi-level OFI add little.
+- Predictions on record: Fable's "total skill ≤ 3 %" holds; its depth range (0.1–0.6 %) was
+  too optimistic — the measured gain is smaller.
+- Calibration: frozen per-level scaling from the calm calibration days still gives 80–83 %
+  coverage on the test days; B1/B2 raw coverage is already 79 %.

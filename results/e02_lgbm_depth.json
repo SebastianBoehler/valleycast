@@ -1,0 +1,362 @@
+{
+  "meta": {
+    "stamp": "20261212T004441Z",
+    "horizon_s": 5,
+    "rows": {
+      "fit": 976278,
+      "val": 213189,
+      "cal": 84518,
+      "test": 204712
+    },
+    "params": {
+      "learning_rate": 0.1,
+      "num_leaves": 63,
+      "min_data_in_leaf": 1000,
+      "feature_fraction": 0.8,
+      "bagging_fraction": 0.8,
+      "bagging_freq": 1,
+      "lambda_l2": 1.0,
+      "max_bin": 255,
+      "verbose": -1,
+      "num_threads": 12
+    },
+    "n_features": {
+      "B1": 32,
+      "B2": 76
+    }
+  },
+  "results": [
+    {
+      "model": "B0v",
+      "variant": "raw",
+      "pinball": 1.0368,
+      "cov80": 0.817,
+      "width80": 8.93,
+      "skill_vs_B0v": 0.0,
+      "ci_vs_B0v": [
+        0.0,
+        0.0
+      ],
+      "days_vs_B0v": "0/12",
+      "skill_vs_B1": -0.0277,
+      "ci_vs_B1": [
+        -0.035,
+        -0.0233
+      ],
+      "days_vs_B1": "0/12"
+    },
+    {
+      "model": "B0v",
+      "variant": "cal",
+      "pinball": 1.0311,
+      "cov80": 0.83,
+      "width80": 9.287,
+      "skill_vs_B0v": 0.0,
+      "ci_vs_B0v": [
+        0.0,
+        0.0
+      ],
+      "days_vs_B0v": "0/12",
+      "skill_vs_B1": -0.0223,
+      "ci_vs_B1": [
+        -0.0303,
+        -0.0178
+      ],
+      "days_vs_B1": "0/12"
+    },
+    {
+      "model": "B0s",
+      "variant": "raw",
+      "pinball": 1.0164,
+      "cov80": 0.794,
+      "width80": 7.858,
+      "skill_vs_B0v": 0.0197,
+      "ci_vs_B0v": [
+        0.0183,
+        0.0207
+      ],
+      "days_vs_B0v": "12/12",
+      "skill_vs_B1": -0.0074,
+      "ci_vs_B1": [
+        -0.0158,
+        -0.0026
+      ],
+      "days_vs_B1": "2/12"
+    },
+    {
+      "model": "B0s",
+      "variant": "cal",
+      "pinball": 1.0246,
+      "cov80": 0.79,
+      "width80": 7.779,
+      "skill_vs_B0v": 0.0064,
+      "ci_vs_B0v": [
+        0.0053,
+        0.0081
+      ],
+      "days_vs_B0v": "12/12",
+      "skill_vs_B1": -0.0157,
+      "ci_vs_B1": [
+        -0.0232,
+        -0.0113
+      ],
+      "days_vs_B1": "0/12"
+    },
+    {
+      "model": "B1",
+      "variant": "raw",
+      "pinball": 1.009,
+      "cov80": 0.793,
+      "width80": 7.796,
+      "skill_vs_B0v": 0.0269,
+      "ci_vs_B0v": [
+        0.0228,
+        0.0338
+      ],
+      "days_vs_B0v": "12/12",
+      "skill_vs_B1": 0.0,
+      "ci_vs_B1": [
+        0.0,
+        0.0
+      ],
+      "days_vs_B1": "0/12"
+    },
+    {
+      "model": "B1",
+      "variant": "cal",
+      "pinball": 1.0088,
+      "cov80": 0.8,
+      "width80": 7.952,
+      "skill_vs_B0v": 0.0218,
+      "ci_vs_B0v": [
+        0.0174,
+        0.0294
+      ],
+      "days_vs_B0v": "12/12",
+      "skill_vs_B1": 0.0,
+      "ci_vs_B1": [
+        0.0,
+        0.0
+      ],
+      "days_vs_B1": "0/12"
+    },
+    {
+      "model": "B2",
+      "variant": "raw",
+      "pinball": 1.0082,
+      "cov80": 0.793,
+      "width80": 7.747,
+      "skill_vs_B0v": 0.0277,
+      "ci_vs_B0v": [
+        0.0236,
+        0.0346
+      ],
+      "days_vs_B0v": "12/12",
+      "skill_vs_B1": 0.0008,
+      "ci_vs_B1": [
+        0.0005,
+        0.0011
+      ],
+      "days_vs_B1": "10/12"
+    },
+    {
+      "model": "B2",
+      "variant": "cal",
+      "pinball": 1.0082,
+      "cov80": 0.806,
+      "width80": 8.057,
+      "skill_vs_B0v": 0.0224,
+      "ci_vs_B0v": [
+        0.0181,
+        0.03
+      ],
+      "days_vs_B0v": "12/12",
+      "skill_vs_B1": 0.0006,
+      "ci_vs_B1": [
+        0.0002,
+        0.0009
+      ],
+      "days_vs_B1": "8/12"
+    }
+  ],
+  "robustness_B2_vs_B1": {
+    "raw": {
+      "lodo_min": 0.0007,
+      "lodo_max": 0.0009,
+      "no_crash_skill": 0.0007,
+      "crash_skill": 0.001
+    },
+    "cal": {
+      "lodo_min": 0.0005,
+      "lodo_max": 0.0007,
+      "no_crash_skill": 0.0004,
+      "crash_skill": 0.0008
+    }
+  },
+  "top_gain_features": {
+    "B1": [
+      [
+        "rv_30s",
+        0.3452
+      ],
+      [
+        "moves_30s",
+        0.2392
+      ],
+      [
+        "rv_300s",
+        0.187
+      ],
+      [
+        "l1_imb",
+        0.0717
+      ],
+      [
+        "l1_log_ask",
+        0.032
+      ],
+      [
+        "tn_30s",
+        0.0297
+      ],
+      [
+        "l1_log_bid",
+        0.0294
+      ],
+      [
+        "ofi0_5s",
+        0.0253
+      ],
+      [
+        "ofi0_1s",
+        0.0068
+      ],
+      [
+        "ret_30s",
+        0.0057
+      ],
+      [
+        "tv_30s",
+        0.0054
+      ],
+      [
+        "ofi0_30s",
+        0.0039
+      ],
+      [
+        "tsv_1s",
+        0.0023
+      ],
+      [
+        "l1_bid_chg_5s",
+        0.0023
+      ],
+      [
+        "l1_ask_chg_5s",
+        0.0022
+      ],
+      [
+        "ret_60s",
+        0.002
+      ],
+      [
+        "moves_5s",
+        0.0017
+      ],
+      [
+        "tn_5s",
+        0.0015
+      ],
+      [
+        "l1_ask_chg_30s",
+        0.0013
+      ],
+      [
+        "l1_bid_chg_30s",
+        0.0009
+      ]
+    ],
+    "B2": [
+      [
+        "moves_30s",
+        0.2381
+      ],
+      [
+        "rv_30s",
+        0.2253
+      ],
+      [
+        "rv_300s",
+        0.1906
+      ],
+      [
+        "cum_imb_l3",
+        0.0536
+      ],
+      [
+        "cum_imb_l2",
+        0.0475
+      ],
+      [
+        "tn_30s",
+        0.039
+      ],
+      [
+        "cum_imb_l5",
+        0.0371
+      ],
+      [
+        "ofi0_5s",
+        0.03
+      ],
+      [
+        "tv_30s",
+        0.0283
+      ],
+      [
+        "l1_log_ask",
+        0.024
+      ],
+      [
+        "l1_imb",
+        0.0189
+      ],
+      [
+        "cum_log_ask_l2",
+        0.0146
+      ],
+      [
+        "l1_log_bid",
+        0.0059
+      ],
+      [
+        "ofi0_1s",
+        0.0057
+      ],
+      [
+        "cum_log_ask_l3",
+        0.0047
+      ],
+      [
+        "ret_30s",
+        0.0039
+      ],
+      [
+        "l1_bid_chg_5s",
+        0.0038
+      ],
+      [
+        "l1_ask_chg_5s",
+        0.0038
+      ],
+      [
+        "band_imb_1bp",
+        0.0025
+      ],
+      [
+        "cum_log_bid_l2",
+        0.0019
+      ]
+    ]
+  }
+}
