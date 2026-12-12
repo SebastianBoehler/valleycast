@@ -44,6 +44,42 @@ def _replay(args) -> None:
     print(json.dumps(report, indent=2))
 
 
+def _prepare_one(data: Path, symbol: str, day: date, levels: int) -> str:
+    from .dataset import book_path, build_day, grid_path
+    from .download import day_dir, verify_manifest
+    from .replay import replay
+
+    folder = day_dir(data, symbol, day)
+    if not (folder / "manifest.json").exists():
+        return f"{day} missing"
+    bp = book_path(data, symbol, day)
+    if not bp.exists():
+        manifest = verify_manifest(folder)
+        df, qa = replay(folder / "orderbook.zip", n_levels=levels)
+        bp.parent.mkdir(parents=True, exist_ok=True)
+        df.write_parquet(bp, compression="zstd")
+        report = {"day": day.isoformat(), "source_sha256": manifest["files"]["orderbook.zip"]["sha256"],
+                  "rows": df.height, "qa": qa.as_dict()}
+        bp.with_suffix(".qa.json").write_text(json.dumps(report, indent=2) + "\n")
+    gp = grid_path(data, symbol, day)
+    if not gp.exists():
+        g = build_day(data, symbol, day)
+        gp.parent.mkdir(parents=True, exist_ok=True)
+        g.write_parquet(gp, compression="zstd")
+    return f"{day} ok"
+
+
+def _prepare(args) -> None:
+    from concurrent.futures import ProcessPoolExecutor
+
+    from .splits import ALL
+
+    with ProcessPoolExecutor(args.workers) as pool:
+        futs = [pool.submit(_prepare_one, args.data, args.symbol, d, args.levels) for d in ALL]
+        for f in futs:
+            print(f.result(), flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="valleycast")
     parser.add_argument("--data", type=Path, default=DATA)
@@ -60,6 +96,12 @@ def main() -> None:
     p.add_argument("--symbol", default="BTCUSDT")
     p.add_argument("--levels", type=int, default=10)
     p.set_defaults(func=_replay)
+
+    p = sub.add_parser("prepare", help="replay + build 1 s grid for every split day (parallel)")
+    p.add_argument("--symbol", default="BTCUSDT")
+    p.add_argument("--levels", type=int, default=10)
+    p.add_argument("--workers", type=int, default=8)
+    p.set_defaults(func=_prepare)
 
     args = parser.parse_args()
     args.func(args)

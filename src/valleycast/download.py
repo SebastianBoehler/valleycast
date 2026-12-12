@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import tempfile
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -32,7 +33,19 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _save(url: str, path: Path) -> None:
+def _save(url: str, path: Path, attempts: int = 5) -> None:
+    for attempt in range(1, attempts + 1):
+        try:
+            return _save_once(url, path)
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as exc:
+            if attempt == attempts:
+                raise
+            wait = 5 * attempt
+            print(f"[retry {attempt}/{attempts}] {url}: {exc!r}; sleeping {wait}s")
+            time.sleep(wait)
+
+
+def _save_once(url: str, path: Path) -> None:
     if path.exists():
         return
     path.parent.mkdir(parents=True, exist_ok=True)
