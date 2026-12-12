@@ -10,11 +10,11 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 - Evidence: E04 R +6.3 % 23/23; main +2.7 % 12/12; E08 10 seeds.
 - Controls: whole-day splits; truncation test (no look-ahead); causal online recalibration of the
   baseline (+4.6 % remains); causal validity mask (E11: +6.2 % on eligible-at-t rows).
-- Own-settings ablations: seeds (E08, 10); LightGBM settings (E17-A, *running*).
+- Own-settings ablations: seeds (E08, 10); LightGBM settings (E17-A: default near-optimal; lr 0.03 +0.06 %).
 - Across families: linear QR on the same features +3.7 %, classic OFI/micro-price linear QR
   +2.7 %, HAR-RW +0.6 %, Gaussian RW −2.0 % (E15); MLP ≈ GBDT (E14); zero-shot TSFMs ≤ +3.2 %
   (E03).
-- Across data: two periods (R, main); five symbols (E10); horizons 1–30 s (E17-B, *running*).
+- Across data: two periods (R, main); five symbols (E10); horizons 1–30 s (E17-B: +9.9 % at 1 s → +1.7 % at 30 s).
 - Status: registered-exploratory on R; forward confirmation E12 (F3) *pending*.
 
 ## C2. Depth adds a small, real increment beyond the touch
@@ -22,12 +22,13 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 - Controls: previous-day placebo (+0.24 % vs placebo; placebo ≈ B1); placebo lags 5 min – 24 h
   (E11-B, all +0.23 … +0.26 %); touch-equivalent transforms (E11-A1 +0.16 %); causal mask
   (E11-E1 +0.23 %); main split (vanishes in the crash period, E04 main).
-- Own-settings ablations: seeds; LightGBM settings (E17-A R1, *running*); feature groups (E11-A:
+- Own-settings ablations: seeds; LightGBM settings (E17-A R1 holds: +0.06 … +0.22 % under all 7); feature groups (E11-A:
   aggregates carry 89 %, single ranks 12 %).
 - Across families: GBDT, MLP (+0.18 % vs placebo), raw-book transformer (+0.33 % vs placebo, 3
   seeds), DeepLOB (+0.27 % vs placebo, 3 seeds; its removal ablation overstates depth 10x),
   Chronos-3 with depth covariates (+0.37 % over touch covariates).
-- Across data: symbols (E10: ETH, SOL, DOGE yes; ADA reverses); horizons (E17-B R2, *running*);
+- Across data: symbols (E10: ETH, SOL, DOGE yes; ADA reverses); horizons (E17-B R2 holds at 1, 2, 10, 30 s;
+  absolute increment peaks near 5 s);
   period (main: no).
 - Status: registered-exploratory on R; **confirmatory test E12 (F1, F2) pending** (forward days
   from 2026-12-14).

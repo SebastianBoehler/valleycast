@@ -895,6 +895,6 @@ Seeds 0–2, forecasts averaged; default = E08 seeds 0–2 (B2n vs B1 +0.223 % o
 - **R2 holds at every horizon.** The placebo is worth nothing at every H. Top-of-book skill decays
   monotonically with horizon (9.9 % → 1.7 %), while the depth increment is hump-shaped, peaking
   near 5 s: at 1–2 s the touch dominates (most outcomes are still zero), and by 30 s the book state
-  at t has been overwritten. 5 s, chosen in the brief before any data, sits at the peak of
-  depth's relative value (3.7 % of B1's skill at 5 s vs 1.0 % at 1 s and 5.3 % at 30 s of a much
-  smaller total).
+  at t has been overwritten. The *absolute* increment peaks near 5 s (the horizon fixed in the
+  brief before any data); depth's *share* of B1's skill rises with horizon (1.1 % at 1 s, 3.8 % at
+  5 s, 5.3 % at 30 s of a much smaller total).
