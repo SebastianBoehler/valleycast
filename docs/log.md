@@ -789,3 +789,26 @@ supplies every component not taken from the model; Shapley values average over a
   from asymmetry towards the median (M 18 → 23 %).
 - The write-up's "14 % / ~40 % / ~60 %" becomes: width 13 %, symmetric 42 % (Shapley; 39–46 %
   over orders), directional 58 %.
+
+## 2026-12-13 · E15 — simple published baselines, main split (descriptive; crash period seen)
+`experiments/e15_simple_baselines.py --split main` → `results/e15_simple_baselines_main.json`.
+204 712 test rows, 12 days (Nov 29 – Dec 10); GBDT comparators = same-row 3-seed ensembles
+(E14 main `fit_gbdt`).
+
+| Baseline | Pinball | Cov80 | vs B0v | vs GBDT B1 |
+|---|---|---|---|---|
+| GBDT B2n | 1.00239 | 0.797 | +2.77 % | +0.001 % [−0.029, +0.046] 7/12 |
+| GBDT B1 | 1.00240 | 0.796 | +2.77 % [+2.35, +3.46] 12/12 | — |
+| RW-Gauss | 1.01804 | 0.766 | **+1.25 %** [+0.78, +1.49] 10/12 | −1.56 % |
+| LinQR (OFI / micro-price) | 1.02978 | 0.799 | +0.11 % [−0.47, +1.03] 9/12 | −2.73 % |
+| MP-RW | 1.03058 | 0.817 | +0.03 % | −2.81 % |
+| B0v | 1.03091 | 0.817 | — | −2.85 % |
+| HAR-RW | 1.03505 | 0.804 | −0.40 % | −3.26 % |
+| LinQR-B1 | 1.05111 | 0.762 | −1.96 % [−4.20, +1.10] 8/12 | −4.86 % |
+
+- In the crash period the train-fitted z-shape of B0v is miscalibrated (cov80 0.817, too wide):
+  a zero-shot Gaussian random walk beats it by 1.25 %. The same ordering on split R was the
+  reverse (−2.0 %). The random-walk baseline's ranking depends on regime.
+- The linear baselines do not transfer to the crash period (LinQR ≈ B0v, LinQR-B1 −2 %), while
+  GBDT B1 keeps +2.8 % on every day and beats every simple baseline by ≥ 1.6 %. Depth adds
+  nothing here, as in E04 main.
