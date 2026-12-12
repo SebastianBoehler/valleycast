@@ -43,8 +43,8 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 
 ## C4. Skill structure: ~40 % symmetric (scale/activity), ~60 % directional
 - Evidence: E14 tier 0 on cached forecasts.
-- Gap: the decomposition is order-dependent (audit). *Needed:* reverse order / averaged over
-  orders; report alongside.
+- Order robustness: Shapley over all 24 orders gives width 13 %, symmetric 42 % (39–46 % across
+  orders), directional 58 % (`e14_shapley.py`). Done.
 - Status: exploratory.
 
 ## C5. Cross-market (perp → spot) information is confined to ≲ 100 ms and depends on the baseline

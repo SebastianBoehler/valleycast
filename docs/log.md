@@ -770,3 +770,22 @@ last 5 train days); day-weighted pinball.
 on 2026-11-13 … 12-10 (early stopping on 12-06 … 12-10), 1 194 679 rows; SHA-256 manifest
 `results/e12_models.json` committed here. Forward days from 2026-12-14 are scored only against
 these hashes (prereg `2026-12-13-forward.md` + amendment 1).
+
+## 2026-12-13 · E14 tier 0 follow-up — order-robust (Shapley) skill decomposition (exploratory)
+`experiments/e14_shapley.py` → `results/e14_shapley.json`. Same rows and cached E08 10-seed
+ensembles. Deciles are factored into width W, symmetric shape S, asymmetry A and median M; B0v
+supplies every component not taken from the model; Shapley values average over all 24 orders.
+
+| Share of full skill | W width | S sym. shape | A asymmetry | M median | W+S symmetric |
+|---|---|---|---|---|---|
+| B1 (+6.30 %) Shapley | 12.9 % | 29.3 % | 39.5 % | 18.3 % | **42.2 %** |
+| B1 order W→S→A→M | 13.9 % | 25.5 % | 44.6 % | 16.0 % | 39.4 % |
+| B1 order M→A→S→W | 13.0 % | 33.3 % | 31.4 % | 22.3 % | 46.3 % |
+| B2n (+6.52 %) Shapley | 12.6 % | 29.5 % | 34.7 % | 23.3 % | 42.1 % |
+
+- The audit's concern (order dependence) is real for individual layers — S and A move by
+  ±7–8 pp with the order — but the headline survives: about **40–46 % symmetric (scale and
+  activity), 54–60 % directional**, with width alone ~13 % in every order. Depth shifts skill
+  from asymmetry towards the median (M 18 → 23 %).
+- The write-up's "14 % / ~40 % / ~60 %" becomes: width 13 %, symmetric 42 % (Shapley; 39–46 %
+  over orders), directional 58 %.
