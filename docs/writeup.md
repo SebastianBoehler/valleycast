@@ -38,6 +38,63 @@ The protocol also overturned one of our own earlier claims: E02's significant de
 not survive its placebo. We release the evaluator, the manifests, a C++ replay engine that is
 bit-exact with the research pipeline, and a viewer.
 
+## Related work and what we build on
+
+Every source below was opened and checked (`docs/related/sources.md`, BibTeX in
+`docs/related/refs.bib`).
+
+**Deep learning on limit-order books.** DeepLOB [zhang2019deeplob] learns spatial and temporal
+book structure with convolutions and an LSTM. TLOB [berti2025tlob] adds dual attention and finds
+that predictability has declined over time. The LOBCAST benchmark [prata2024lobcast] shows large
+out-of-sample drops for 15 published models. Lucchese et al. [lucchese2024shortterm] find
+short-term predictability almost everywhere and show that the book representation matters. Kolm
+et al. [kolm2023deep] find that stationary order-flow inputs beat raw book states. Briola et al.
+[briola2025deep] show that microstructure, including tick size, governs how well deep models work.
+On Bybit BTC/USDT, Wang [wang2025exploring] finds that logistic regression and XGBoost on good
+inputs match DeepLOB. Our ladder sits in this line: a strong GBDT on hand-built features, raw-book
+sequence models (E14), and DeepLOB itself as the published baseline.
+
+**Is depth informative beyond the touch?** Tran et al. [tran2022informative] find that the best
+levels carry most of the information, with a residual gain from deeper levels. Xu, Gould and
+Howison [xu2018multilevel] relate multi-level order-flow imbalance to *contemporaneous* mid-price
+changes. Sirignano and Cont [sirignano2019universal] report a universal, pooled price-formation
+model across stocks. Our E10 finds the opposite for crypto pairs of different tick sizes: pooling
+helps BTC and hurts the large-tick pairs. Bieganowski and Ślepaczuk [bieganowski2026explainable]
+find stable GBDT feature effects across crypto assets at 1 s. What we add is the size of the depth
+increment *under a negative control*. To our knowledge, a time-shifted copy of a feature family
+has not been used as a placebo in LOB forecasting. The nearest design we found is a time-shifted
+placebo for text features in electricity-price forecasting (Ning & Zhu, arXiv:2610.32379). The
+idea is the negative-control exposure of epidemiology [lipsitch2010negative].
+
+**Distributional forecasts at seconds.** UQ-LOB [manoharan2026uqlob] gives uncertainty-aware
+5–15 s crypto LOB forecasts from already-resolved windows, the closest target to ours. We score
+deciles with the pinball loss, a strictly proper scoring rule for quantiles
+[gneiting2007strictly; koenker1978regression]. Our online recalibration is in the spirit of
+adaptive conformal inference [gibbs2021adaptive], and conditional calibration follows Gneiting and
+Resin [gneiting2023regression]. Holý [holy2025pitfalls] warns that continuous distributions misfit
+discrete high-frequency price changes. At 5 s our version of this is the 49 % atom at exactly zero.
+
+**Foundation models on financial series.** We use Chronos [ansari2024chronos], Chronos-2
+[ansari2025chronos2], Chronos-3 [chronos3blog2026], TimesFM [das2024decoder; timesfm25card] and
+TiRex [auer2025tirex] zero-shot and, for Chronos-2, with LoRA [hu2021lora]. Upadhyay
+[upadhyay2026tsfm] pre-registers a panel of frozen foundation models on index futures at 5–120 min
+and finds 0 of 160 cells beat no-change. Noguer i Alonso and Franklin [noguer2026pretrained] and
+Rahimikia et al. [rahimikia2025revisiting] report small or no gains on equity returns. Wan et al.
+[wan2026forecastcollapse] document near-flat "forecast collapse" on hourly returns. Fu et al.
+[fu2024financial] show that continual pre-training on financial data helps. Das et al.
+[das2026multivariate] find multivariate Chronos-2 gains on related monthly series. Finance-native
+models exist for K-lines (Kronos [shi2025kronos]), trades (TradeFM [kawawa2026tradefm]), orders
+(MarS [li2024mars]) and LOB messages (LOBERT [linna2025lobert]; LOBench [zhong2025lobench]).
+Shabashev [shabashev2026finetuning] reports that a fine-tuned Level-3 order-flow model beats GBDT
+at sub-second crypto horizons. Bybit's conflated feed does not identify individual orders, so we
+test adaptation on the observed features instead (E16).
+
+**Methods we build on.** Order-flow imbalance [cont2014price]; the micro-price
+[stoikov2018microprice]; HAR-style volatility scaling [corsi2009simple]; LightGBM quantile
+regression [ke2017lightgbm]; transformers [vaswani2017attention] with masked-span pretraining
+after masked autoencoders [he2021mae]; Diebold–Mariano-style paired loss comparisons
+[diebold1995comparing], here as a paired day bootstrap.
+
 ## 1. Data and clock
 - **Source:** Bybit public archives. Spot `ob200` (200-level snapshots plus deltas at about a
   100 ms push cadence) and trades for BTCUSDT; the linear perpetual for BTCUSDT (E07, E09); spot

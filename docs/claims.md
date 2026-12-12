@@ -1,0 +1,86 @@
+# Claims, controls and ablations — the soundness ledger
+
+Every claim the paper makes, the evidence for it, which controls it survived, which ablations
+were run on the model's own settings and across model families, data periods, symbols and
+horizons, and what is still missing. Status: **confirmatory** = pre-registered and tested on data
+not used for any decision before; **registered-exploratory** = pre-registered but on seen data;
+**exploratory** = not pre-registered. Updated 2026-12-13. Entries point to `docs/log.md`.
+
+## C1. Top-of-book GBDT (B1) beats a volatility-scaled random walk
+- Evidence: E04 R +6.3 % 23/23; main +2.7 % 12/12; E08 10 seeds.
+- Controls: whole-day splits; truncation test (no look-ahead); causal online recalibration of the
+  baseline (+4.6 % remains); causal validity mask (E11: +6.2 % on eligible-at-t rows).
+- Own-settings ablations: seeds (E08, 10); LightGBM settings (E17-A, *running*).
+- Across families: linear QR on the same features +3.7 %, classic OFI/micro-price linear QR
+  +2.7 %, HAR-RW +0.6 %, Gaussian RW −2.0 % (E15); MLP ≈ GBDT (E14); zero-shot TSFMs ≤ +3.2 %
+  (E03).
+- Across data: two periods (R, main); five symbols (E10); horizons 1–30 s (E17-B, *running*).
+- Status: registered-exploratory on R; forward confirmation E12 (F3) *pending*.
+
+## C2. Depth adds a small, real increment beyond the touch
+- Evidence: E08 B2n vs B1 +0.236 % [+0.205, +0.266] 23/23 (10 seeds).
+- Controls: previous-day placebo (+0.24 % vs placebo; placebo ≈ B1); placebo lags 5 min – 24 h
+  (E11-B, all +0.23 … +0.26 %); touch-equivalent transforms (E11-A1 +0.16 %); causal mask
+  (E11-E1 +0.23 %); main split (vanishes in the crash period, E04 main).
+- Own-settings ablations: seeds; LightGBM settings (E17-A R1, *running*); feature groups (E11-A:
+  aggregates carry 89 %, single ranks 12 %).
+- Across families: GBDT, MLP (+0.18 % vs placebo), raw-book transformer (+0.33 % vs placebo, 3
+  seeds), DeepLOB (*running*), Chronos-3 with depth covariates (+0.37 % over touch covariates).
+- Across data: symbols (E10: ETH, SOL, DOGE yes; ADA reverses); horizons (E17-B R2, *running*);
+  period (main: no).
+- Status: registered-exploratory on R; **confirmatory test E12 (F1, F2) pending** (forward days
+  from 2026-12-14).
+
+## C3. The raw-book sequence hybrid beats every hand-feature model
+- Evidence: E14 hyb_full vs GBDT B2n +0.43 % 23/23 (3 seeds).
+- Controls: depth placebo inside the model; touch-only arm; truncation test of the grid.
+- Own-settings ablations: window T 1/20/100/300, width d 32/64/128, trade channels
+  (E17-C R3, *running*); pretraining (masked −0.11 %, causal ≈ 0).
+- Across families: MLP on the same features (−0.10 % vs GBDT), DeepLOB (*running*).
+- Across data: main split (E14 main, pre-registered M1–M4, *running*); symbols and forward
+  *not yet*.
+- Status: exploratory on R; registered replication on main *running*; needs a forward test.
+
+## C4. Skill structure: ~40 % symmetric (scale/activity), ~60 % directional
+- Evidence: E14 tier 0 on cached forecasts.
+- Gap: the decomposition is order-dependent (audit). *Needed:* reverse order / averaged over
+  orders; report alongside.
+- Status: exploratory.
+
+## C5. Cross-market (perp → spot) information is confined to ≲ 100 ms and depends on the baseline
+- Evidence: E07 R/main, E09 R/main.
+- Controls: placebo perp; delays 0–2000 ms; strong vs weak own-market baselines.
+- Across data: two periods; the D = 0 effect does not replicate on main.
+- Status: registered (R), registered-exploratory (main).
+
+## C6. Pooling across symbols helps BTC and hurts large-tick pairs
+- Evidence: E10 (U1, U2 fail as registered universality claims). One seed.
+- Gap: seeds; a second period.
+- Status: registered.
+
+## C7. Zero-shot foundation models do not reach B1; the zero atom and input resolution explain
+part of the gap
+- Evidence: E03 (pre-registered; 15 + 1 cells), audit sensitivity (snap +0.3 … +1.8 pp).
+- Controls: equal-information post-processing, matched context, 1 s contexts, known-future
+  covariates, LoRA fine-tuning with a depth placebo (E16, registered, *running*).
+- Across families: Chronos-2, Chronos-3 small/base, TimesFM-2.5, TiRex; linear and GBDT
+  comparators on the same origins.
+- Status: registered; E16 registered-exploratory.
+
+## C8. Statistical, not economic, value
+- Evidence: E13 gross markouts below one fee leg.
+- Status: descriptive; no trading claim is made.
+
+## Cross-cutting checks
+| Check | Where | Status |
+|---|---|---|
+| No look-ahead (truncation test, ts ≤ t) | `tests/`, E05, `tests/test_seqdata.py` | done |
+| Fixed whole-day splits, untouched forward period | `splits.py`, E12 | forward pending |
+| Seeds and seed × day inference | E08, E11, E14 | done for GBDT, 3 seeds for neural |
+| Negative controls (placebo, lags) | E04, E08, E11, E14 | done |
+| Multiplicity (Holm within each registered family) | E03, E16, E17, E14 main | done per family |
+| Day weighting vs row weighting stated | log | *to state in the paper* |
+| Block bootstrap sensitivity (consecutive days) | E12 | partially |
+| Simple published baselines | E15 | done (R); main *pending* |
+| Code/library audit by two independent reviewers | `docs/review/` | done 2026-12-13 |
+| Verified citations | `docs/related/` | done (44/44) |
