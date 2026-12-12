@@ -105,6 +105,11 @@ def main() -> None:
     p.add_argument("--set", choices=["main", "r", "forward"], default="main", help="which split's days")
     p.set_defaults(func=_prepare)
 
+    p = sub.add_parser("evaluate", help="score a forecast parquet (ts, q10..q90 in bp) on a split's test days")
+    p.add_argument("forecasts", type=Path)
+    p.add_argument("--split", choices=["r", "main", "forward"], default="r")
+    p.set_defaults(func=lambda a: __import__("valleycast.evaluate", fromlist=["main"]).main(a.forecasts, a.split, a.data))
+
     args = parser.parse_args()
     args.func(args)
 

@@ -71,3 +71,50 @@ def test_features_ignore_the_future():
     for c in cols:
         a, b = full[c].to_numpy(), cut[c].to_numpy()
         assert np.array_equal(a, b, equal_nan=True), c
+
+
+@needs_raw
+@needs_book
+def test_features_invariant_to_perturbed_future():
+    """Features for origins <= T do not change when every update and trade after T is altered
+    (sizes tripled, prices shifted, trade sides flipped) instead of deleted."""
+    from valleycast.features import _trades, _updates, build_from, feature_set_b2n, feature_sets, scoring_origins
+
+    up, tr = _updates(DATA, "BTCUSDT", DAY), _trades(DATA, "BTCUSDT", DAY)
+    origins = scoring_origins(DAY)
+    T = int(origins[len(origins) // 3])
+    oo = origins[origins <= T]
+    after = pl.col("ts") > T
+    num = [c for c, t in up.schema.items() if c != "ts" and t.is_float()]
+    up_p = up.with_columns([pl.when(after).then(pl.col(c) * 3 + 0.7).otherwise(pl.col(c)).alias(c) for c in num])
+    tr_p = tr.with_columns([pl.when(after).then(-pl.col(c) * 2).otherwise(pl.col(c)).alias(c) for c in ("c_tsv", "c_tv")])
+    full = build_from(up, tr, oo, DAY)
+    pert = build_from(up_p, tr_p, oo, DAY)
+    _, cols = feature_sets(full)
+    for c in sorted(set(cols) | set(feature_set_b2n(full))):
+        assert np.array_equal(full[c].to_numpy(), pert[c].to_numpy(), equal_nan=True), c
+
+
+ENGINE = Path(__file__).resolve().parents[1] / "cpp" / "build"
+needs_engine = pytest.mark.skipif(not list(ENGINE.glob("vcengine*.so")), reason="C++ engine not built (see cpp/)")
+
+
+@needs_raw
+@needs_book
+@needs_engine
+def test_cpp_replay_matches_python_book():
+    """The C++ book builder reproduces the research replay bit for bit (levels, flags, bands)."""
+    import sys
+
+    sys.path.insert(0, str(ENGINE))
+    import vcengine as ve
+
+    n = 30_000
+    r = ve.replay_book(str(FOLDER / "orderbook.zip"), [float(b) for b in BAND_BPS], n)
+    full = pl.read_parquet(BOOK).head(n)
+    assert np.array_equal(full["ts"].to_numpy(), r["ts"]) and np.array_equal(full["flags"].to_numpy(), r["flags"])
+    for nm in ("bid_px", "bid_sz", "ask_px", "ask_sz"):
+        assert np.array_equal(full.select([f"{nm}_{i}" for i in range(10)]).to_numpy(), r[nm], equal_nan=True), nm
+    for j, w in enumerate(BAND_BPS):
+        for s in ("bid", "ask"):
+            assert np.array_equal(full[f"{s}_depth_{w}bp"].to_numpy(), r[f"{s}_depth"][:, j], equal_nan=True), (s, w)

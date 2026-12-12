@@ -109,7 +109,10 @@ def main() -> None:
     ap.add_argument("--frame-ms", type=int, default=100)
     ap.add_argument("--name", default=None)
     ap.add_argument("--chronos", action="store_true", help="also export Chronos-2 zero-shot deciles")
-    ap.add_argument("--lgbm", action="store_true", help="also export E02 LightGBM B1/B2 deciles (data/models/e02)")
+    ap.add_argument("--lgbm", action="store_true", help="also export LightGBM B1/B2 deciles")
+    ap.add_argument("--models", choices=["e02", "e04_main", "e04_r"], default="e04_main",
+                    help="which saved LightGBM models: e02 (B1/B2 absolute depth) or e04_* (B1/B2n scale-free "
+                         "depth). The day must be a test or forward day for that split.")
     args = ap.parse_args()
     if args.day not in splits.TEST:
         raise SystemExit("export test days only (out-of-sample forecasts)")
@@ -145,7 +148,8 @@ def main() -> None:
     cols = np.concatenate([qp, qc], axis=1).astype(np.uint16)
     err_c = np.abs(C0 * np.expm1(qc / 65535 * L) - all_c).max()
 
-    train = add_vol(load_days(DATA, "BTCUSDT", splits.TRAIN, ["day", "mid", "valid", f"y_{H}s"])).filter("valid")
+    train_days = splits.TRAIN_R if args.models == "e04_r" else splits.TRAIN
+    train = add_vol(load_days(DATA, "BTCUSDT", train_days, ["day", "mid", "valid", f"y_{H}s"])).filter("valid")
     vs = VolScaled(300, H).fit(train, f"y_{H}s")
     forecasts = {"B0 vol-scaled (300 s)": vs.predict(seg.head(args.length))}
 
@@ -156,8 +160,12 @@ def main() -> None:
         origins = t0_ms + 1000 * np.arange(args.length, dtype=np.int64)
         feats = add_sigma(build(DATA, "BTCUSDT", args.day, origins)).sort("ts")
         assert np.allclose(feats["mid"].to_numpy(), seg["mid"].to_numpy()[: args.length], atol=1e-6)
-        for key, label in (("B1", "B1 top of book (LightGBM)"), ("B2", "B2 deeper book (LightGBM)")):
-            forecasts[label] = predict_bp(load_quantile_models(DATA / "models" / "e02" / key), feats)
+        test_days = splits.TEST_R if args.models == "e04_r" else splits.TEST + splits.FORWARD
+        assert args.day in test_days, f"{args.day} is not out-of-sample for {args.models}"
+        deep = ("B2", "B2 deeper book (LightGBM)") if args.models == "e02" else \
+            ("B2n", "B2 deeper book, scale-free (LightGBM B2n)")
+        for key, label in (("B1", "B1 top of book (LightGBM)"), deep):
+            forecasts[label] = predict_bp(load_quantile_models(DATA / "models" / args.models / key), feats)
 
     if args.chronos:
         from valleycast.tsfm import Chronos2, make_origins, run

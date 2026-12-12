@@ -1,0 +1,207 @@
+{
+  "r": {
+    "raw": {
+      "B1 vs B0v": {
+        "all": 0.0625431892697057,
+        "lodo_min": 0.062010169372523016,
+        "lodo_max": 0.06312397117629032,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-05"
+      },
+      "B2n vs B1": {
+        "all": 0.0014564774680728698,
+        "lodo_min": 0.001393684508198878,
+        "lodo_max": 0.0016333585178631704,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-15"
+      },
+      "B2n vs B2n-p": {
+        "all": 0.002532539884809726,
+        "lodo_min": 0.0024778675926527827,
+        "lodo_max": 0.0026376690771293676,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-15"
+      },
+      "B2 vs B1": {
+        "all": 0.0005413818615173094,
+        "lodo_min": 0.0004556225281181492,
+        "lodo_max": 0.0006978427621485706,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-15"
+      },
+      "B2 vs B2-p": {
+        "all": 0.0009697896153648689,
+        "lodo_min": 0.0009007533323743822,
+        "lodo_max": 0.0010954639744320538,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-15"
+      }
+    },
+    "cal": {
+      "B1 vs B0v": {
+        "all": 0.059547169665683186,
+        "lodo_min": 0.05876414048052525,
+        "lodo_max": 0.06018142783863434,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-10"
+      },
+      "B2n vs B1": {
+        "all": 0.0012262248785460672,
+        "lodo_min": 0.0011605686297530005,
+        "lodo_max": 0.0013966519698128677,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-15"
+      },
+      "B2n vs B2n-p": {
+        "all": 0.0029811277566802463,
+        "lodo_min": 0.002921345099819339,
+        "lodo_max": 0.0030514273224239163,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-15"
+      },
+      "B2 vs B1": {
+        "all": 0.0005518367829095983,
+        "lodo_min": 0.0004717566936247586,
+        "lodo_max": 0.0006970425505175015,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-15"
+      },
+      "B2 vs B2-p": {
+        "all": 0.001087425642943396,
+        "lodo_min": 0.0010240104675885986,
+        "lodo_max": 0.0012143286265587916,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-10-15"
+      }
+    }
+  },
+  "main": {
+    "raw": {
+      "B1 vs B0v": {
+        "all": 0.026918071912903963,
+        "lodo_min": 0.025945338479495872,
+        "lodo_max": 0.028724955998496893,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-12-05",
+        "leave_crash_out": 0.03375616170204321,
+        "crash_only": 0.019031325792161935
+      },
+      "B2n vs B1": {
+        "all": 3.481515654690792e-05,
+        "lodo_min": -4.5358249787019744e-05,
+        "lodo_max": 0.00011895519706173197,
+        "lodo_all_positive": false,
+        "most_influential_day": "2026-12-05",
+        "leave_crash_out": 4.781295993261381e-05,
+        "crash_only": 2.00490967312561e-05
+      },
+      "B2n vs B2n-p": {
+        "all": -0.0001427970438578896,
+        "lodo_min": -0.00026968801982385493,
+        "lodo_max": 0.00022782891175210374,
+        "lodo_all_positive": false,
+        "most_influential_day": "2026-12-05",
+        "leave_crash_out": 0.0006324966754048811,
+        "crash_only": -0.0010250001212557258
+      },
+      "B2 vs B1": {
+        "all": 0.000815000244843378,
+        "lodo_min": 0.0007188549562227031,
+        "lodo_max": 0.0009044991270384939,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-12-04",
+        "leave_crash_out": 0.0006506733825428768,
+        "crash_only": 0.0010016825792400486
+      },
+      "B2 vs B2-p": {
+        "all": 0.0003865841791940161,
+        "lodo_min": 0.0002592030951528157,
+        "lodo_max": 0.0006467550100472952,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-12-05",
+        "leave_crash_out": 0.0008740074183568591,
+        "crash_only": -0.00016792165883039445
+      }
+    },
+    "cal": {
+      "B1 vs B0v": {
+        "all": 0.021798989345150788,
+        "lodo_min": 0.020721247235742313,
+        "lodo_max": 0.023428597020009545,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-12-04",
+        "leave_crash_out": 0.02900419722058767,
+        "crash_only": 0.013481803538297976
+      },
+      "B2n vs B1": {
+        "all": -0.00012298679776412413,
+        "lodo_min": -0.00021241052597331667,
+        "lodo_max": 7.786341788884599e-06,
+        "lodo_all_positive": false,
+        "most_influential_day": "2026-12-05",
+        "leave_crash_out": 0.00010393790257801072,
+        "crash_only": -0.00038081113600285654
+      },
+      "B2n vs B2n-p": {
+        "all": -0.0003095917026141315,
+        "lodo_min": -0.00047696298189214836,
+        "lodo_max": 0.00013516962144732858,
+        "lodo_all_positive": false,
+        "most_influential_day": "2026-12-05",
+        "leave_crash_out": 0.0007928685415238279,
+        "crash_only": -0.001564517332000026
+      },
+      "B2 vs B1": {
+        "all": 0.0006061262309294824,
+        "lodo_min": 0.0005182675074546506,
+        "lodo_max": 0.0006991908958590143,
+        "lodo_all_positive": true,
+        "most_influential_day": "2026-12-09",
+        "leave_crash_out": 0.0004224734036102351,
+        "crash_only": 0.0008147864984013875
+      },
+      "B2 vs B2-p": {
+        "all": 5.243547047284469e-05,
+        "lodo_min": -7.648293592543709e-05,
+        "lodo_max": 0.00039345494003451,
+        "lodo_all_positive": false,
+        "most_influential_day": "2026-12-05",
+        "leave_crash_out": 0.0006555837904728135,
+        "crash_only": -0.0006339954081309163
+      }
+    }
+  },
+  "forward": {
+    "days": [
+      "2026-12-11"
+    ],
+    "valid_origins": 17154,
+    "std_bp": 2.552674095142536,
+    "e04_main": {
+      "pinball_raw": {
+        "B0v": 0.7002199490998795,
+        "B1": 0.67894865277025,
+        "B2": 0.6787731089668562,
+        "B2n": 0.6787935743094543
+      },
+      "skill": {
+        "B1 vs B0v": 0.030378021016072787,
+        "B2n vs B1": 0.00022840970397819405,
+        "B2 vs B1": 0.0002585523996219141
+      }
+    },
+    "e04_r": {
+      "pinball_raw": {
+        "B0v": 0.7205921900893474,
+        "B1": 0.6810920316018494,
+        "B2": 0.6817013911616654,
+        "B2n": 0.6812548749665579
+      },
+      "skill": {
+        "B1 vs B0v": 0.05481624562514387,
+        "B2n vs B1": -0.00023909157228807487,
+        "B2 vs B1": -0.0008946802069946802
+      }
+    }
+  }
+}

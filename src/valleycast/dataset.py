@@ -4,7 +4,8 @@ Leakage rules
   * book columns at grid time t come from the last book row with ts <= t (join_asof backward)
   * trade aggregates at t cover trades with t-1000 < timestamp <= t
   * label y_h = 1e4 * (mid(t+h) - mid(t)) / mid(t), where mid(t+h) also uses ts <= t+h
-  * valid = no reset/update-gap/long stall in (t - CONTEXT_S, t + h]; book age at t <= 2 s
+  * valid = no reset/update-gap/stall > 1 s in (t - CONTEXT_S, t + h]; book age at t <= 1 s
+    (the same > 1 s stall rule as features.py; E01 was run with an earlier 2 s threshold)
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ import polars as pl
 STEP_MS = 1_000
 HORIZONS_S = (1, 2, 5, 10, 30)
 CONTEXT_S = 600
-LONG_STALL_MS = 2_000
+LONG_STALL_MS = 1_000  # E1: aligned with features.STALL_MS and replay.STALL_MS
 BAD_FLAGS = 1 | 2  # reset, update-id gap
 
 
