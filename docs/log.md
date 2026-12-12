@@ -712,3 +712,30 @@ GPT-6.3 (`docs/review/2026-12-13-audit-gpt-6.3.md`) reproduced all 18 E03 daily 
   tick-constrained prices, not a wrapper bug. Sensitivity (GPT-6.3, diagnostic only): zeroing
   forecasts on input-flat windows moves Chronos-3-base level from −3.52 % to −1.02 % vs B0v;
   return-input arms change by < 0.001 pp. Registered raw scores stand.
+
+## 2026-12-13 · Audit round — merged verdict and plan
+Opus (`docs/review/2026-12-13-audit-opus.md`) independently agrees with GPT-6.3: no bug changes a
+conclusion (API calls, quantile order, horizon, units, alignment, fp32 all verified; cached
+Chronos-3-small forecasts recomputed to 1.4e−6 bp). Shared findings:
+- **The zero atom is the main handicap for zero-shot models.** 49 % of outcomes are exactly 0;
+  B0v's train-fitted deciles q30–q70 are exactly 0, a continuous zero-shot forecaster has none.
+  Snapping deciles within c·σ of 0 (c on calibration days) lifts every TSFM by 0.3–1.8 pp vs B0v
+  (TimesFM ret5 −0.41 → +1.09 %, TiRex ret5 +0.07 → +1.20 %) but leaves the B1 gap (~2.6 pp).
+  A σ-scaled Gaussian random walk scores −6.7 % vs B0v: B0v is not zero-shot.
+- **Confounds in E03:** covariate arms use C = 128 steps, return arms 256; all TSFM inputs are
+  5 s-sampled while B1/E14 see sub-second information.
+- **No complementary information:** the best B1 + TSFM blend gains ≤ +0.011 %.
+- **TimesFM covariates** are possible without look-ahead by passing covariates lagged one step
+  as known-future values (the E03 entry's sentence above is wrong).
+- **Paper:** not ready. No related work; missing simple published baselines (linear OFI /
+  imbalance / microprice quantile regression, EWMA/HAR-scaled RW); order-dependent skill
+  decomposition; stale text; confirmatory vs exploratory claims must be separated; E12 and the
+  E14 main replication must finish first. Suggested framing (Opus): "controls change conclusions"
+  — placebo, baseline recalibration, baseline strength vs perp lead, atom-aware TSFM verdicts —
+  with E14 as the positive result once replicated.
+
+Plan from this round: E15 simple published baselines (CPU); E16 foundation-model adaptation on
+the Ferranti H100s (equal-information post-processing, matched context length, 1 s contexts,
+lagged known-future covariates, Chronos-2 LoRA fine-tuning with a depth placebo), registered
+before running; related-work section with verified citations; write-up rewrite after E12 and
+E14 main.
