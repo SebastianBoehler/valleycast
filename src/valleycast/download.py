@@ -18,6 +18,11 @@ import requests
 
 ORDERBOOK_LIST = "https://www.bybitglobal.com/x-api/quote/public/support/download/list-files"
 TRADES_ROOT = "https://public.bybit.com/spot"
+# market -> (listing bizType, raw folder, trades URL pattern)
+MARKETS = {
+    "spot": ("spot", "bybit_spot", "https://public.bybit.com/spot/{s}/{s}_{d}.csv.gz"),
+    "linear": ("contract", "bybit_linear", "https://public.bybit.com/trading/{s}/{s}{d}.csv.gz"),
+}
 HEADERS = {
     "User-Agent": "research-client/0.1",
     "Referer": "https://www.bybit.com/derivatives/en/history-data",
@@ -65,7 +70,8 @@ def _save_once(url: str, path: Path) -> None:
     tmp.replace(path)
 
 
-def list_orderbook_archives(symbol: str, start: date, end: date, chunk_days: int = 7) -> dict[str, str]:
+def list_orderbook_archives(symbol: str, start: date, end: date, chunk_days: int = 7,
+                            market: str = "spot") -> dict[str, str]:
     """Return {YYYY-MM-DD: url} for spot ob200 archives in [start, end].
 
     The listing endpoint errors on long ranges, so it is queried in short chunks.
@@ -74,16 +80,16 @@ def list_orderbook_archives(symbol: str, start: date, end: date, chunk_days: int
     lo = start
     while lo <= end:
         hi = min(end, lo + timedelta(days=chunk_days - 1))
-        out.update(_list_chunk(symbol, lo, hi))
+        out.update(_list_chunk(symbol, lo, hi, market))
         lo = hi + timedelta(days=1)
     return out
 
 
-def _list_chunk(symbol: str, start: date, end: date) -> dict[str, str]:
+def _list_chunk(symbol: str, start: date, end: date, market: str = "spot") -> dict[str, str]:
     response = requests.get(
         ORDERBOOK_LIST,
         params={
-            "bizType": "spot", "productId": "orderbook", "symbols": symbol,
+            "bizType": MARKETS[market][0], "productId": "orderbook", "symbols": symbol,
             "interval": "daily", "startDay": start.isoformat(), "endDay": end.isoformat(),
         },
         headers=HEADERS,
@@ -104,31 +110,31 @@ def _list_chunk(symbol: str, start: date, end: date) -> dict[str, str]:
     return out
 
 
-def day_dir(root: Path, symbol: str, day: date) -> Path:
-    return root / "raw" / "bybit_spot" / symbol / day.isoformat()
+def day_dir(root: Path, symbol: str, day: date, market: str = "spot") -> Path:
+    return root / "raw" / MARKETS[market][1] / symbol / day.isoformat()
 
 
-def download_day(symbol: str, day: date, root: Path, orderbook_url: str | None = None) -> Path:
+def download_day(symbol: str, day: date, root: Path, orderbook_url: str | None = None, market: str = "spot") -> Path:
     symbol = symbol.strip().upper()
     if not symbol.isalnum():
         raise ValueError("symbol must be alphanumeric")
-    out = day_dir(root, symbol, day)
+    out = day_dir(root, symbol, day, market)
     manifest_path = out / "manifest.json"
     if manifest_path.exists():
         return manifest_path
     if orderbook_url is None:
-        found = list_orderbook_archives(symbol, day, day)
+        found = list_orderbook_archives(symbol, day, day, market=market)
         if day.isoformat() not in found:
-            raise FileNotFoundError(f"no spot ob200 archive for {symbol} {day}")
+            raise FileNotFoundError(f"no {market} ob200 archive for {symbol} {day}")
         orderbook_url = found[day.isoformat()]
-    trades_url = f"{TRADES_ROOT}/{symbol}/{symbol}_{day.isoformat()}.csv.gz"
+    trades_url = MARKETS[market][2].format(s=symbol, d=day.isoformat())
     ob_path, tr_path = out / "orderbook.zip", out / "trades.csv.gz"
     _save(orderbook_url, ob_path)
     _save(trades_url, tr_path)
     manifest = {
         "schema": MANIFEST_SCHEMA,
         "provider": "Bybit public historical market data",
-        "category": "spot",
+        "category": market,
         "symbol": symbol,
         "date_utc": day.isoformat(),
         "downloaded_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -136,7 +142,7 @@ def download_day(symbol: str, day: date, root: Path, orderbook_url: str | None =
         "trades_url": trades_url,
         "files": {p.name: {"bytes": p.stat().st_size, "sha256": sha256(p)} for p in (ob_path, tr_path)},
         "notes": [
-            "ob200 spot stream is pushed ~every 100 ms (conflated), not tick-by-tick",
+            f"ob200 {market} stream is conflated (pushed at a fixed cadence), not tick-by-tick",
             "timestamps are exchange-side (ts, cts); no local receive timestamps",
         ],
     }
@@ -144,8 +150,8 @@ def download_day(symbol: str, day: date, root: Path, orderbook_url: str | None =
     return manifest_path
 
 
-def download_range(symbol: str, start: date, end: date, root: Path) -> list[Path]:
-    urls = list_orderbook_archives(symbol, start, end)
+def download_range(symbol: str, start: date, end: date, root: Path, market: str = "spot") -> list[Path]:
+    urls = list_orderbook_archives(symbol, start, end, market=market)
     paths = []
     day = start
     while day <= end:
@@ -153,7 +159,7 @@ def download_range(symbol: str, start: date, end: date, root: Path) -> list[Path
         if url is None:
             print(f"[skip] {day}: no archive listed")
         else:
-            paths.append(download_day(symbol, day, root, url))
+            paths.append(download_day(symbol, day, root, url, market=market))
             print(f"[ok]   {day}")
         day += timedelta(days=1)
     return paths

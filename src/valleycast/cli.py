@@ -14,7 +14,7 @@ DATA = Path("data")
 def _download(args) -> None:
     from .download import download_range
 
-    download_range(args.symbol, args.start, args.end or args.start, args.data)
+    download_range(args.symbol, args.start, args.end or args.start, args.data, market=args.market)
 
 
 def _replay(args) -> None:
@@ -90,6 +90,7 @@ def main() -> None:
     p.add_argument("start", type=date.fromisoformat)
     p.add_argument("end", type=date.fromisoformat, nargs="?")
     p.add_argument("--symbol", default="BTCUSDT")
+    p.add_argument("--market", choices=["spot", "linear"], default="spot")
     p.set_defaults(func=_download)
 
     p = sub.add_parser("replay", help="replay one day into a top-N + depth-band parquet with QA")
