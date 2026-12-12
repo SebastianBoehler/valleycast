@@ -22,14 +22,14 @@ Inspiration: Steffen Lehmann's [order-book valley visualisation](https://proderi
 | B0 | none (no-change mid) + historical error quantiles | floor |
 | B1 | recent mid returns, spread, best-quote sizes, top-of-book order-flow imbalance | **control** |
 | B2 | B1 + levels 1–10 depth, multi-level OFI, depth-band shape/changes | **treatment** |
-| B3 | published baseline (TLOB repo) retrained on the same data, target, days | external comparator |
+| B3 | published baseline (TLOB repo) retrained on the same data, target, days | external comparator (deferred: needs GPU time) |
 
 B1 and B2 share the model family, training budget, calibration and test days, so any gap
 between them is attributable to the deeper-book information. Then and only then do we try
 bigger models.
 
 **Target:** mid-price change (in bp) 5 clock-seconds ahead of the forecast time. Outputs are
-quantiles (5/10/25/50/75/90/95).
+the nine deciles q10 … q90 (the 80 % interval is [q10, q90]).
 
 **Metrics:** pinball (quantile) loss, 80 % interval coverage and width, skill vs. B0/B1,
 per-day breakdown (a gain must not come from one unusual day), and p99 latency from
@@ -64,10 +64,26 @@ uv run valleycast replay 2026-12-02                # -> data/book/BTCUSDT/<day>.
 uv run pytest
 ```
 
-## Status
+## Results so far
 
-See [docs/plan.md](docs/plan.md) for milestones and [docs/log.md](docs/log.md) for results as
-they come in.
+Paper draft: [docs/writeup.md](docs/writeup.md). Every number comes from a committed script, under a
+pre-registration in [docs/prereg/](docs/prereg/), and is logged in [docs/log.md](docs/log.md).
+Split R is Sep–Oct 2026 (calm, 23 test days); the main split is Nov–Dec 2026 (crash, 12 test days).
+
+| Question | Answer (pinball skill, 95 % day-bootstrap interval) |
+|---|---|
+| Does top of book beat a volatility-scaled random walk? | Yes. +6.2 % on R (23/23 days) and +2.7 % in the crash (12/12). 76 % of it is a better volatility forecast, not direction (E08). |
+| Is that skill stale-quote catch-up? | No. 82 % survives when the first 250 ms after the origin are cut from the target (E08). |
+| Does deeper depth help beyond top of book? | A little, in calm markets. +0.24 % [+0.21, +0.27] with 10 seeds, 23/23 days, and the same margin over a previous-day placebo, which itself adds nothing. In the crash period: +0.00 % (E04, E08). |
+| Is that BTC-specific? | No. It replicates with placebo control on ETH, SOL and DOGE, and reverses on ADA (4.4 bp tick) (E10). |
+| Does one model work across symbols? | Not without help. Pooling hurts the large-tick pairs. Leave-one-symbol-out models keep 43–98 % of own-symbol skill, falling with tick size (E10). |
+| Does the BTC perpetual lead spot? | Only within ≲ 100 ms, which exchange timestamps cannot separate from publication timing. At ≥ 250 ms it adds nothing beyond a strong spot model (E07, E09). |
+| Do time-series foundation models help? | Zero-shot on prices they lose to the random walk. The best (Chronos-2 on returns) is +1.1 %, still about 5 % behind B1 (E01, E03). |
+| Is it fast enough? | C++ book → B2n features → GBDT: p50 40 µs, p99 203 µs; bit-exact with Python (E05). |
+
+**Pending:** the depth-feature anatomy and causal-mask refit (E11); main-split replications of
+E07 and E09; the remaining foundation-model runs; and the **forward confirmation (E12)**, registered
+before its first day (2026-12-14) existed and scored on the first 28 certified days.
 
 ## References
 

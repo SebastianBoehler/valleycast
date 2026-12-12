@@ -12,6 +12,20 @@ existing C++ market-making stack. Each stage has a gate. No live orders in this 
 - [x] Zero-shot TSFM harness (Chronos-2, Chronos-3, TimesFM-2.5, TiRex) with leak check
 - [x] Valley viewer v0 (3-D walls + 2-D heatmap pane, pause → forecast → reveal)
 - [x] Two-round architecture debate
+- [x] E1 certification (102 days, 0 update-id gaps); band censoring found and handled
+- [x] E2/E4 depth test with placebo; pre-registered replication on split R (E04)
+- [x] E5 C++ engine: bit-exact parity, p50 40 µs / p99 203 µs (loaded); full idle-machine latency run still open
+- [x] Referee reviews (GPT-6.3, Fable) → `docs/review/synthesis.md`; defects fixed
+- [x] E08 decomposition (seeds, scale vs direction, catch-up); E07/E09 perp ↔ spot timing (R);
+      E10 cross-symbol (BTC, ETH, SOL, DOGE, ADA)
+- [x] Write-up draft `docs/writeup.md`
+
+## In progress (2026-12-13)
+- E07 and E09 on the main split; E11 depth anatomy (`docs/prereg/2026-12-13-depth-anatomy.md`)
+- E3 remaining TSFM runs, then final Holm scoring
+- **E12 forward confirmation** (`docs/prereg/2026-12-13-forward.md`): frozen models, first 28
+  certified days from 2026-12-14; verdict at day 28 (earliest about mid-January 2027)
+- Open: economic utility (markouts / width at fixed coverage), idle-machine latency, HF release
 
 ## E1 — certify the study clock
 - Mask resets/gaps and any >1 s stall from context start to label resolution (currently 2 s)
