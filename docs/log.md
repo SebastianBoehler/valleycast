@@ -326,3 +326,31 @@ been seen. Its rules are fixed in advance.
 - It is not a stale-quote artefact.
 - On BTC/Bybit, depth adds a small, robust, placebo-surviving ~0.2 % that does not come from
   training noise.
+
+## 2026-12-12 · E07 — does the perp lead spot at 5 s? (split R; prereg `2026-12-12-perp-lead.md` + amendments 1–2)
+`experiments/e07_perp_lead.py --split r` → `results/e07_r.json`. Rows: 372 881 test origins, 23 days, common to all
+models. Each delay has a placebo: the previous day's perp stream, shifted +24 h.
+
+| delay D | B1P@D vs B1 | B1P@D vs its placebo | width80 (B1 1.86) |
+|---|---|---|---|
+| 0 ms | **+0.440 %** [+0.313, +0.574], 22/23 | **+0.513 %** [+0.397, +0.641], 23/23 | 1.66 |
+| 50 ms | +0.109 % [−0.031, +0.246], 17/23 | +0.153 % [+0.028, +0.281], 19/23 | 1.68 |
+| **100 ms (primary)** | +0.080 % [−0.034, +0.195], 16/23 | +0.149 % [+0.046, +0.260], 18/23 | 1.69 |
+| 250 ms | −0.094 % [−0.205, +0.022], 12/23 | −0.040 % | 1.69 |
+| 500 ms | −0.088 % | −0.038 % | 1.73 |
+| 1000 ms | −0.112 % [−0.203, −0.019] | −0.080 % | 1.72 |
+| 2000 ms | −0.155 % [−0.223, −0.086], 7/23 | −0.100 % [−0.160, −0.034] | 1.75 |
+
+- **H3 fails** at the registered D = 100 ms: B1P vs B1 has a lower bound below 0. H3-material
+  fails too. The H3 rule passes **only at D = 0**.
+- By the pre-registered interpretation, the perp's "lead" lives inside 50–100 ms of exchange-stamp
+  difference. It is **indistinguishable from timestamp/publication offset**, not a usable
+  5 s signal.
+- From 250 ms on, perp features *hurt* out of sample. The models narrow their 80 % intervals
+  (width 1.66–1.75 vs 1.86) and under-cover (0.79 vs 0.81). They also lose pinball.
+  Likely cause, untested: non-stationary perp features (basis level, perp/spot vol ratio) learned
+  on September do not transfer to October.
+- H4 holds: B2nP beats B1P by +0.111 % [+0.081, +0.139], 22/23. Depth still adds on top of the perp.
+- B2nP vs B2n: +0.048 % [−0.053, +0.153]. The perp adds nothing reliable after spot depth.
+- B1P-p vs B1: −0.069 %. The placebo slightly hurts, consistent with the shift explanation.
+- E09 (symmetric spot↔perp) tests whether the D = 0 effect is one-way or shared.
