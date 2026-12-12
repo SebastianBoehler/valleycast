@@ -62,26 +62,41 @@ class Chronos2:
         self.pipe = Chronos2Pipeline.from_pretrained(repo, device_map=device or _device())
         self.batch = batch
 
-    def predict(self, ctx: np.ndarray, h: int) -> np.ndarray:
+    def predict(self, ctx: np.ndarray, h: int, covs: dict[str, np.ndarray] | None = None) -> np.ndarray:
         out = []
         for i in range(0, len(ctx), self.batch):
-            x = ctx[i:i + self.batch, None, :].astype(np.float32)
-            q, _ = self.pipe.predict_quantiles(x, prediction_length=h, quantile_levels=list(QUANTILES))
+            if covs:
+                x = _dict_inputs(ctx, covs, i, min(i + self.batch, len(ctx)))
+            else:
+                x = ctx[i:i + self.batch, None, :].astype(np.float32)
+            q, _ = self.pipe.predict_quantiles(x, prediction_length=h, quantile_levels=list(QUANTILES),
+                                               cross_learning=False)
             out.append(np.stack([qi[0, h - 1].float().cpu().numpy() for qi in q]))
         return np.concatenate(out)
+
+
+def _dict_inputs(target: np.ndarray, covs: dict[str, np.ndarray] | None, lo: int, hi: int) -> list[dict]:
+    out = []
+    for i in range(lo, hi):
+        d = {"target": target[i].astype(np.float32)}
+        if covs:
+            d["past_covariates"] = {k: v[i].astype(np.float32) for k, v in covs.items()}
+        out.append(d)
+    return out
 
 
 class TimesFM25:
     name = "TimesFM-2.5"
 
-    def __init__(self, repo: str = "google/timesfm-2.5-200m-pytorch", context: int = 1024, batch: int = 256):
+    def __init__(self, repo: str = "google/timesfm-2.5-200m-pytorch", context: int = 1024, batch: int = 256,
+                 positive: bool = True):
         import timesfm
 
         self.model = timesfm.TimesFM_2p5_200M_torch.from_pretrained(repo)
         self.model.compile(timesfm.ForecastConfig(
             max_context=context, max_horizon=128, normalize_inputs=True, per_core_batch_size=batch,
             use_continuous_quantile_head=True, force_flip_invariance=True,
-            infer_is_positive=True, fix_quantile_crossing=True,
+            infer_is_positive=positive, fix_quantile_crossing=True,  # positive=False for returns
         ))
 
     def predict(self, ctx: np.ndarray, h: int) -> np.ndarray:
@@ -115,10 +130,13 @@ class Chronos3:
         self.pipe = Chronos3Pipeline.from_pretrained(f"amazon/chronos-3-{size}", device_map=device or "cpu")  # MPS lacks float64
         self.batch = batch
 
-    def predict(self, ctx: np.ndarray, h: int) -> np.ndarray:
+    def predict(self, ctx: np.ndarray, h: int, covs: dict[str, np.ndarray] | None = None) -> np.ndarray:
         out = []
         for i in range(0, len(ctx), self.batch):
-            x = ctx[i:i + self.batch, None, :].astype(np.float32)
+            if covs:
+                x = _dict_inputs(ctx, covs, i, min(i + self.batch, len(ctx)))
+            else:
+                x = ctx[i:i + self.batch, None, :].astype(np.float32)
             q, _ = self.pipe.predict_quantiles(
                 x, prediction_length=h, quantile_levels=list(QUANTILES),
                 cross_learning=False, clip_nonnegative=False, snap_integers=False,

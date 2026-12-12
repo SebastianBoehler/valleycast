@@ -14,7 +14,10 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "pybind11>=3.1.0",
+    "pytest>=8",
+]
 tsfm = [
     "chronos-forecasting>=2.0",
     "timesfm[torch]>=3.0.2",

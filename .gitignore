@@ -10,3 +10,6 @@ runs/
 
 # Bybit-derived exports: keep out of the public repo until redistribution terms are checked
 viz/data/
+
+# C++ build output
+cpp/build/
