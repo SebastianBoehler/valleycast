@@ -201,7 +201,9 @@ The registration was pushed before the first forward day (2026-12-14) existed.
   - deep-architecture results: DeepLOB, TLOB and MLPLOB are deferred to GPU time;
   - venue-arrival lead–lag.
 - **Limitations:** one venue; five symbols (descriptive across tick sizes); single-seed fits
-  outside BTC; and the exchange's 100 ms conflation, which hides sub-push dynamics.
+  outside BTC; and the exchange's 100 ms conflation, which hides sub-push dynamics. Where the phase cycle wraps
+  (every 50 blocks, i.e. every 250 s), two consecutive scoring origins are 100 ms apart, so their
+  labels overlap. Inference resamples whole days, so this does not bias the intervals.
 
 ## 6. Protocol (reusable)
 1. Fix splits by whole day; register hypotheses and decision rules in a commit before the test.
