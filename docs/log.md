@@ -544,3 +544,30 @@ the calibration days; the same updater is applied to every model):
   information sits at D = 0, and even there it is not significant on 12 days.
 - Forward day 2026-12-11 is descriptive only and excluded from E12. Pinball: B0v 0.700, B1 0.679,
   B1P 0.678, B1P@0 0.676.
+
+## 2026-12-13 · E09 — spot ↔ perp information flow, main split (exploratory: data seen; Nov 29 – Dec 10 crash period)
+`experiments/e09_leadlag.py --split main` → `results/e09_main.json`. 201 188 common test rows,
+12 days. Own-market model vs B0v: spot +1.97 % [+1.52, +2.62], perp +1.18 % [+0.54, +2.04].
+G = cross@D vs own, Gp = cross@D vs placebo@D, A = G_S − G_P.
+
+| D | G_S perp→spot | Gp_S | G_P spot→perp | Gp_P | A(D) |
+|---|---|---|---|---|---|
+| 0 ms | +0.015 % [−0.257, +0.414] 8/12 | +0.206 % | +0.107 % [+0.056, +0.153] 12/12 | +0.206 % | −0.092 % [−0.406, +0.356] |
+| 50 ms | −0.190 % [−0.404, +0.094] 6/12 | +0.001 % | +0.106 % [+0.057, +0.149] 12/12 | +0.201 % | −0.296 % [−0.551, +0.032] |
+| 100 ms | −0.164 % [−0.372, +0.110] 7/12 | +0.084 % | +0.122 % [+0.049, +0.179] 11/12 | +0.259 % | −0.286 % [−0.552, +0.056] |
+| **250 ms** | **−0.096 %** [−0.238, +0.056] 7/12 | +0.110 % [+0.065, +0.166] 11/12 | **+0.085 %** [+0.043, +0.120] 11/12 | +0.260 % | **−0.181 %** [−0.356, +0.013] |
+| 500 ms | −0.079 % [−0.197, +0.045] 7/12 | +0.109 % | +0.099 % [+0.041, +0.147] 10/12 | +0.206 % | −0.178 % [−0.343, +0.004] |
+| 1000 ms | −0.100 % [−0.209, +0.016] 7/12 | +0.056 % | +0.118 % [+0.057, +0.170] 11/12 | +0.238 % | −0.218 % [−0.379, −0.042] |
+| 2000 ms | +0.009 % [−0.067, +0.090] 10/12 | +0.265 % | +0.033 % [+0.009, +0.049] 9/12 | +0.119 % | −0.024 % [−0.115, +0.076] |
+
+- **Verdicts (same rules as split R):** L1 perp→spot fails at every delay, including D = 0.
+  L2 spot→perp holds at every delay. L3 (perp leads) fails; the point estimate points the other
+  way at every delay.
+- For spot as the target, adding the perp block *hurts* relative to the own-market model
+  (G_S < 0 from 50 ms to 1 s) while still beating its placebo (Gp_S > 0). Both 23-feature
+  additions overfit in the crash period; the real perp hurts less than yesterday's perp. Gp alone
+  would have read as a lead. This is the same lesson as E09 R: a cross-market "gain" is only
+  meaningful against a strong own-market model.
+- Replication status: the split-R D = 0 perp→spot effect (+0.71 %) does not replicate in the
+  crash period (+0.015 %); E07 main also found nothing significant at D = 0 (+0.18 %). The
+  small, persistent spot→perp flow replicates in both splits.
