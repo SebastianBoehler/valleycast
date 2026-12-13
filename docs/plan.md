@@ -82,3 +82,18 @@ needs a pre-registration before it is scored.
 ## Release
 - Write-up (where depth helped, where not, latency cost), results table, evaluator, manifests,
   eligible weights + model card on HF; check Bybit redistribution terms before any data
+
+## E26 (proposal, 2026-12-14): what does pretraining buy at 5 s, and from what?
+Prompted by public LOB foundation-model releases (e.g. TickSSM, Kronos). Not registered yet.
+- Question: does pretraining a streaming model on many Bybit symbols beat per-symbol training
+  on BTC 5 s deciles, and does the gain come from more data (better state encoding) or from
+  history? E17-C predicts the latter is small (one 100 ms frame keeps 90 % of the hybrid gain).
+- Model: small causal streaming encoder on the 100 ms grid with O(1) state per step (diagonal
+  SSM or GRU; latency is a brief metric), scale-free inputs (ticks, log size relative to depth),
+  zero-atom head (P(no move) plus signed quantiles of non-zero moves).
+- Scaling arm: pretraining symbols N ∈ {1, 4, 16, 64}, all on pre-test days only; 3 seeds each.
+- Controls: GBDT B2n and E14 hybrid (same days, refit); Chronos/Kronos zero-shot; history
+  placebo (last frame real, earlier window from a state-matched other time); depth placebo
+  inside the pretrained model; Ĝ for each.
+- Cheapest decisive check first: the E14 hybrid's frame encoder pretrained on BTC+ETH+SOL+DOGE
+  vs BTC only, scored on split R. If that is flat, the scaling arm is unlikely to pay.
