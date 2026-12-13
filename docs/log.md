@@ -898,3 +898,21 @@ Seeds 0–2, forecasts averaged; default = E08 seeds 0–2 (B2n vs B1 +0.223 % o
   at t has been overwritten. The *absolute* increment peaks near 5 s (the horizon fixed in the
   brief before any data); depth's *share* of B1's skill rises with horizon (1.1 % at 1 s, 3.8 % at
   5 s, 5.3 % at 30 s of a much smaller total).
+
+## 2026-12-13 · E18 — day- vs row-weighted skill (descriptive) and write-up revision
+`experiments/e18_weighting.py` → `results/e18_weighting.json`. Cached E08 10-seed ensembles,
+split R, 372 951 rows, 23 days.
+
+| Contrast | Day-weighted (reported) | Row-weighted | Difference |
+|---|---|---|---|
+| B1 vs B0v | +6.300 % | +6.272 % | −0.028 pp |
+| B2n vs B0v | +6.521 % | +6.494 % | −0.027 pp |
+| B2n vs B1 | +0.236 % | +0.237 % | +0.001 pp |
+| B2n vs B2n-p | +0.240 % | +0.241 % | +0.001 pp |
+| B2n-p vs B1 | −0.004 % | −0.004 % | +0.000 pp |
+
+Weighting changes no conclusion. The write-up now states the weighting and each claim's status,
+and is reorganised around the controls that changed conclusions (§5.1): E14 (hybrid, DeepLOB),
+E15, E17 A/B, the Shapley decomposition and E09 main are folded in; the "pending" E11 bullets
+are replaced by results. Model families are compared on one table (§4.3) and the depth contrast
+across families on another (§4.4).

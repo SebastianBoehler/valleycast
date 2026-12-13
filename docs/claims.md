@@ -82,8 +82,8 @@ part of the gap
 | Seeds and seed × day inference | E08, E11, E14 | done for GBDT, 3 seeds for neural |
 | Negative controls (placebo, lags) | E04, E08, E11, E14 | done |
 | Multiplicity (Holm within each registered family) | E03, E16, E17, E14 main | done per family |
-| Day weighting vs row weighting stated | log | *to state in the paper* |
+| Day weighting vs row weighting stated | write-up §2, `e18_weighting.py` (≤ 0.03 pp) | done |
 | Block bootstrap sensitivity (consecutive days) | E12 | partially |
-| Simple published baselines | E15 | done (R); main *pending* |
+| Simple published baselines | E15 | done (R, main) |
 | Code/library audit by two independent reviewers | `docs/review/` | done 2026-12-13 |
 | Verified citations | `docs/related/` | done (44/44) |
