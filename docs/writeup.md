@@ -447,6 +447,8 @@ The registration was pushed before the first forward day (2026-12-14) existed.
 - C++ path from book message to decision (book, B2n features, compiled GBDT): p50 40 µs,
   p99 203 µs back-to-back on a loaded workstation.
 - Offline/streaming forecast parity: max difference 1.6e-13 bp.
+- Foundation models, one series at a time on the M4 Max (upper bounds; the GPU was shared):
+  Chronos-2 p99 12–16 ms, Chronos-3-small 109 ms, TiRex 230 ms, TimesFM-2.5 3.7 s.
 
 ## 5. What this does and does not show
 

@@ -1099,3 +1099,20 @@ first scorer; it is added here before reading R3, on one-sided day-bootstrap p-v
   100 ms trade channels removes 60 % of the gain, although B1 already has trade flow at 1, 5 and
   30 s. The gain is resolution of the current state, not sequence modelling. Write-up, README
   and ledger corrected; E19's H2 is unchanged (it tests hyb_L1 vs mlp_B1, whatever the source).
+
+## 2026-12-13 · E03 — foundation-model single-series latency (descriptive)
+`experiments/e03_tsfm_panel.py latency` → `results/e03_latency.json`. One series at a time (batch
+1), 50 origins of 2026-10-04, first 5 discarded; M4 Max while a hybrid was training on its GPU, so
+these are upper bounds. Devices from `valleycast.tsfm._device`: Chronos-2 on MPS; Chronos-3 and
+TiRex on CPU (float64 paths).
+
+| Configuration | p50 | p99 |
+|---|---|---|
+| Chronos-2, returns | 10.6 ms | 11.5 ms |
+| Chronos-2, depth covariates | 14.7 ms | 16.0 ms |
+| Chronos-3-small, returns | 94.6 ms | 109 ms |
+| TiRex, returns | 171 ms | 230 ms |
+| TimesFM-2.5, returns | 2 629 ms | 3 677 ms |
+
+Against the C++ GBDT path (p99 203 µs, E05), the fastest foundation model is about 50× slower
+per forecast; TimesFM-2.5 on this setup does not fit a 5 s cadence at all.
