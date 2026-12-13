@@ -330,7 +330,7 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
               length=TL).to(dev)
     enc_lr = 1e-3
     if cfg.get("pretrain"):
-        net.enc.load_state_dict(pretrain(cfg["pretrain"], grid))
+        net.enc.load_state_dict(pretrain(cfg["pretrain"], grid, seed=seed if cfg.get("per_seed") else 0))
         enc_lr = 3e-4
     groups = [{"params": [p for n, p in net.named_parameters() if not n.startswith("enc.")], "lr": 1e-3}]
     if net.enc is not None:
