@@ -1039,3 +1039,30 @@ features. The order-book covariates are where their skill comes from.
 - **macOS OpenMP.** LightGBM predicting in a process that has run torch segfaults, and torch
   segfaults if LightGBM's runtime loads first. E19 loads torch first and runs the GBDT
   comparators in a child process that never imports torch.
+
+## 2026-12-13 · E14 tier 1 — GBDT training variants (split R; exploratory; 3 seeds)
+`experiments/e14_gbdt.py` → `results/e14_gbdt.json` (local CPU). Same E08 rows and days;
+baselines are E08 seeds 0–2 (B2n vs B1 +0.223 % on this basis).
+
+| Contrast | Skill | 95 % | Days |
+|---|---|---|---|
+| σ-weighted training, B1w vs B1 | −0.020 % | [−0.055, +0.014] | 5/23 |
+| σ-weighted training, B2nw vs B2n | −0.093 % | [−0.125, −0.064] | 3/23 |
+| **hurdle hB1 vs B1** | **+0.232 %** | [+0.178, +0.303] | 23/23 |
+| **hurdle hB2n vs B2n** | **+0.237 %** | [+0.184, +0.308] | 23/23 |
+| hB2n vs hB1 (depth, hurdle) | +0.229 % | [+0.192, +0.262] | 23/23 |
+| hB2n vs hB2n-p (depth vs placebo, hurdle) | +0.239 % | [+0.211, +0.266] | 23/23 |
+| family dropout: real vs NaN depth, same model | +0.014 % | [+0.010, +0.019] | 22/23 |
+| family dropout: real vs placebo depth, same model | +0.017 % | [+0.012, +0.022] | 22/23 |
+| family dropout (real input) vs B2n | −0.244 % | [−0.275, −0.215] | 0/23 |
+
+- **The zero atom, modelled exactly, is worth as much as depth.** A signed hurdle (LightGBM
+  P(down, zero, up) plus separate |z| quantiles for each side, mixture CDF inverted to deciles)
+  beats the plain quantile GBDT by +0.23 % with or without depth, on every day. Depth's gain is
+  unchanged inside the hurdle model (+0.23 %, +0.24 % vs placebo).
+- **σ-weighting** the training loss (which matches the scored bp pinball) does not help.
+- **In-model masking understates a feature family.** One model trained on stacked copies with
+  real, missing and placebo depth credits depth with +0.014–0.017 % when the input is switched,
+  against +0.22 % from refitting with and without depth, and the shared model is 0.24 % worse
+  than B2n. With DeepLOB, removal overstated depth tenfold; here masking inside one model
+  understates it about fifteenfold. Only the refit with a placebo arm measures the information.

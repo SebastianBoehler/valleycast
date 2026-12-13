@@ -270,6 +270,10 @@ arms are 10-seed ensembles (which favours GBDT).
   GBDT B1 keeps +2.8 % on 12/12 days and beats every simple baseline by at least 1.6 %.
 - **Pretraining does not help at this budget.** Masked-span pretraining [he2021mae] costs 0.11 %;
   next-step pretraining is neutral.
+- **Modelling the zero atom exactly helps GBDT (E14 tier 1).** A signed hurdle model
+  (P(down, zero, up) plus |z| quantiles on each side, inverted to deciles) beats the quantile GBDT
+  by +0.23 % (23/23) with or without depth, as much as depth itself. Weighting the loss by σ does
+  not help.
 - **Clock control.** Adding time of day changes almost nothing (+0.03 to +0.05 %); with the clock
   given, depth still adds +0.24 % and the placebo is neutral.
 - **Crash-period replication (registered, M1–M4).** Written and committed before any neural fit
@@ -306,6 +310,10 @@ arms are 10-seed ensembles (which favours GBDT).
   distribution and breaks only the timing, so it measures information. For the transformer,
   whose depth enters as extra channels, removal and placebo roughly agree (+0.25 % vs +0.33 %).
   Depth ablations by removal in LOB deep-learning work should be read with this in mind.
+- **Masking inside one model understates depth.** A GBDT trained on stacked copies with real,
+  missing and placebo depth credits depth with only +0.014–0.017 % when the input is switched at
+  test time, against +0.22 % from refitting. Removal overstates and in-model masking
+  understates; the refit with a placebo arm is the measurement.
 
 ### 4.5 Across symbols and tick sizes (E10; split R; one seed)
 | Pair | Relative tick | B1 vs B0v | B2n vs B1 | B2n vs placebo | Pooled B1 vs own | Leave-one-out / own |
