@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "source": "results/e03_tsfm_panel_per_day.csv",
+    "calibration": "raw",
+    "days": 23
+  },
+  "chronos3_small_cov-b2n vs chronos3_small_cov-b1": {
+    "skill": 0.003655027859096549,
+    "ci95": [
+      0.0030675415471914103,
+      0.004288133470573224
+    ],
+    "days_better": 23,
+    "days": 23
+  },
+  "chronos3_base_cov-b2n vs chronos3_base_cov-b1": {
+    "skill": 0.0025297761238950445,
+    "ci95": [
+      0.0018628169110454702,
+      0.003190492858998051
+    ],
+    "days_better": 21,
+    "days": 23
+  },
+  "chronos2_cov-b2n vs chronos2_cov-b1": {
+    "skill": 0.000867292673863207,
+    "ci95": [
+      0.00024790568112914026,
+      0.0015281158587099415
+    ],
+    "days_better": 18,
+    "days": 23
+  },
+  "chronos3_small_cov-b1 vs chronos3_small_ret5": {
+    "skill": 0.0017086449866037245,
+    "ci95": [
+      0.0005384024798326282,
+      0.0029897773844233234
+    ],
+    "days_better": 18,
+    "days": 23
+  },
+  "chronos3_base_cov-b1 vs chronos3_base_ret5": {
+    "skill": 0.007955705166382665,
+    "ci95": [
+      0.00620065783898846,
+      0.01011922097801441
+    ],
+    "days_better": 22,
+    "days": 23
+  },
+  "chronos3_base_cov-b2n vs chronos3_base_ret5": {
+    "skill": 0.01046535513729896,
+    "ci95": [
+      0.008236036929197884,
+      0.013101960512846959
+    ],
+    "days_better": 23,
+    "days": 23
+  },
+  "chronos3_base_ret5 vs chronos3_small_ret5": {
+    "skill": 0.001854348665606409,
+    "ci95": [
+      0.0009133538492574922,
+      0.002887196695083164
+    ],
+    "days_better": 20,
+    "days": 23
+  },
+  "chronos3_base_cov-b1 vs chronos3_small_cov-b1": {
+    "skill": 0.008100497067830004,
+    "ci95": [
+      0.006935893855114691,
+      0.009575827242040215
+    ],
+    "days_better": 23,
+    "days": 23
+  }
+}

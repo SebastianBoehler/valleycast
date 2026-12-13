@@ -26,7 +26,7 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
   aggregates carry 89 %, single ranks 12 %).
 - Across families: GBDT, MLP (+0.18 % vs placebo), raw-book transformer (+0.33 % vs placebo, 3
   seeds), DeepLOB (+0.27 % vs placebo, 3 seeds; its removal ablation overstates depth 10x),
-  Chronos-3 with depth covariates (+0.37 % over touch covariates).
+  Chronos-3 with depth covariates (small +0.37 %, base +0.25 % over touch covariates; no placebo).
 - Across data: symbols (E10: ETH, SOL, DOGE yes; ADA reverses); horizons (E17-B R2 holds at 1, 2, 10, 30 s;
   absolute increment peaks near 5 s);
   period (main: no).
@@ -63,7 +63,7 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 
 ## C7. Zero-shot foundation models do not reach B1; the zero atom and input resolution explain
 part of the gap
-- Evidence: E03 (pre-registered; 15 + 1 cells), audit sensitivity (snap +0.3 … +1.8 pp).
+- Evidence: E03 (pre-registered; all 16 cells, 8 beat B0v, 0 beat B1), audit sensitivity (snap +0.3 … +1.8 pp).
 - Controls: equal-information post-processing, matched context, 1 s contexts, known-future
   covariates, LoRA fine-tuning with a depth placebo (E16, registered, *running*).
 - Across families: Chronos-2, Chronos-3 small/base, TimesFM-2.5, TiRex; linear and GBDT

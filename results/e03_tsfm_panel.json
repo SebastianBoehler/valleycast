@@ -2,7 +2,7 @@
   "meta": {
     "experiment": "e03_tsfm_panel",
     "prereg": "docs/prereg/2026-12-12-tsfm-panel.md",
-    "stamp": "20261212T194027Z",
+    "stamp": "20261213T010753Z",
     "origins": {
       "cal": 10025,
       "test": 45934
@@ -232,6 +232,33 @@
       "width80": 2.041,
       "mae_median": 0.6323,
       "ms_per_series_batched": 0.7763622416501755
+    },
+    {
+      "model": "chronos3_base_cov-b1",
+      "variant": "raw",
+      "pinball": 0.2697,
+      "cov80": 0.794,
+      "width80": 1.92,
+      "mae_median": 0.6277,
+      "ms_per_series_batched": 5.852030728281335
+    },
+    {
+      "model": "chronos3_base_cov-b1",
+      "variant": "frozen",
+      "pinball": 0.27,
+      "cov80": 0.798,
+      "width80": 1.958,
+      "mae_median": 0.6277,
+      "ms_per_series_batched": 5.852030728281335
+    },
+    {
+      "model": "chronos3_base_cov-b1",
+      "variant": "rolling",
+      "pinball": 0.2705,
+      "cov80": 0.794,
+      "width80": 1.911,
+      "mae_median": 0.6277,
+      "ms_per_series_batched": 5.852030728281335
     },
     {
       "model": "chronos3_base_cov-b2n",
@@ -542,7 +569,7 @@
           ],
           "p_one_sided": 0.0155,
           "holm_reject": false,
-          "bonferroni_lower": -0.00109403452233223,
+          "bonferroni_lower": -0.0012349356629140604,
           "days_better": "12/23"
         },
         "chronos2_cov-b2n": {
@@ -553,7 +580,7 @@
           ],
           "p_one_sided": 0.00525,
           "holm_reject": true,
-          "bonferroni_lower": -0.00043661764573686755,
+          "bonferroni_lower": -0.0004588149732339744,
           "days_better": "14/23"
         },
         "chronos2_level": {
@@ -564,7 +591,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04292315647070117,
+          "bonferroni_lower": -0.04304048403304819,
           "days_better": "3/23"
         },
         "chronos2_ret5": {
@@ -575,8 +602,19 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.005404505091173426,
+          "bonferroni_lower": 0.0053628499480529715,
           "days_better": "22/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": 0.029912388479411467,
+          "ci95": [
+            0.02652906637118444,
+            0.03362455149566201
+          ],
+          "p_one_sided": 0.0,
+          "holm_reject": true,
+          "bonferroni_lower": 0.025290459674429885,
+          "days_better": "23/23"
         },
         "chronos3_base_cov-b2n": {
           "skill": 0.03236649295712257,
@@ -586,7 +624,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.027810077618537446,
+          "bonferroni_lower": 0.027795221980359226,
           "days_better": "23/23"
         },
         "chronos3_base_level": {
@@ -597,7 +635,7 @@
           ],
           "p_one_sided": 0.99975,
           "holm_reject": false,
-          "bonferroni_lower": -0.1272739547631725,
+          "bonferroni_lower": -0.1307244077498382,
           "days_better": "4/23"
         },
         "chronos3_base_ret5": {
@@ -608,7 +646,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.018073510853325377,
+          "bonferroni_lower": 0.01804404317927692,
           "days_better": "23/23"
         },
         "chronos3_small_cov-b1": {
@@ -619,7 +657,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.01716858625858631,
+          "bonferroni_lower": 0.017162391660530088,
           "days_better": "23/23"
         },
         "chronos3_small_cov-b2n": {
@@ -630,7 +668,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.020788268600851756,
+          "bonferroni_lower": 0.02077157365814212,
           "days_better": "23/23"
         },
         "chronos3_small_level": {
@@ -641,7 +679,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06394432960530155,
+          "bonferroni_lower": -0.06458400751067202,
           "days_better": "3/23"
         },
         "chronos3_small_ret5": {
@@ -652,7 +690,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.015688814006841505,
+          "bonferroni_lower": 0.015673209617911795,
           "days_better": "23/23"
         },
         "timesfm25_level": {
@@ -663,7 +701,7 @@
           ],
           "p_one_sided": 0.97675,
           "holm_reject": false,
-          "bonferroni_lower": -0.015111893786555797,
+          "bonferroni_lower": -0.015153456079416075,
           "days_better": "5/23"
         },
         "timesfm25_ret5": {
@@ -674,7 +712,7 @@
           ],
           "p_one_sided": 0.918,
           "holm_reject": false,
-          "bonferroni_lower": -0.011708866561677505,
+          "bonferroni_lower": -0.011744538524943528,
           "days_better": "6/23"
         },
         "tirex_level": {
@@ -685,7 +723,7 @@
           ],
           "p_one_sided": 0.995,
           "holm_reject": false,
-          "bonferroni_lower": -0.02487824236228548,
+          "bonferroni_lower": -0.024896307956512088,
           "days_better": "4/23"
         },
         "tirex_ret5": {
@@ -696,7 +734,7 @@
           ],
           "p_one_sided": 0.42,
           "holm_reject": false,
-          "bonferroni_lower": -0.006723616179702803,
+          "bonferroni_lower": -0.006854981123509553,
           "days_better": "10/23"
         },
         "B1": {
@@ -725,7 +763,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06755929090757166,
+          "bonferroni_lower": -0.06759876494659804,
           "days_better": "0/23"
         },
         "chronos2_cov-b2n": {
@@ -736,7 +774,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06670710908563363,
+          "bonferroni_lower": -0.06679833355839566,
           "days_better": "0/23"
         },
         "chronos2_level": {
@@ -747,7 +785,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.11232090779204006,
+          "bonferroni_lower": -0.11252430067586379,
           "days_better": "0/23"
         },
         "chronos2_ret5": {
@@ -758,7 +796,18 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.061361276993869715,
+          "bonferroni_lower": -0.06145232472879406,
+          "days_better": "0/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": -0.03341650414399466,
+          "ci95": [
+            -0.03686878682289437,
+            -0.030227222401341756
+          ],
+          "p_one_sided": 1.0,
+          "holm_reject": false,
+          "bonferroni_lower": -0.03841149862147399,
           "days_better": "0/23"
         },
         "chronos3_base_cov-b2n": {
@@ -769,7 +818,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.03570955255332977,
+          "bonferroni_lower": -0.03572058073322788,
           "days_better": "0/23"
         },
         "chronos3_base_level": {
@@ -780,7 +829,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.2024467379984814,
+          "bonferroni_lower": -0.20500039306240506,
           "days_better": "0/23"
         },
         "chronos3_base_ret5": {
@@ -791,7 +840,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04651633474001625,
+          "bonferroni_lower": -0.0465614075624784,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b1": {
@@ -802,7 +851,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04727182418331092,
+          "bonferroni_lower": -0.047276280408286755,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b2n": {
@@ -813,7 +862,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.043179152681924494,
+          "bonferroni_lower": -0.04323412727064271,
           "days_better": "0/23"
         },
         "chronos3_small_level": {
@@ -824,7 +873,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.13445431687386325,
+          "bonferroni_lower": -0.13482750976305546,
           "days_better": "0/23"
         },
         "chronos3_small_ret5": {
@@ -835,7 +884,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04935634990283314,
+          "bonferroni_lower": -0.049371580663104354,
           "days_better": "0/23"
         },
         "timesfm25_level": {
@@ -846,7 +895,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.08202068092827991,
+          "bonferroni_lower": -0.08204011764656298,
           "days_better": "0/23"
         },
         "timesfm25_ret5": {
@@ -857,7 +906,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07842788433966902,
+          "bonferroni_lower": -0.07844872849589031,
           "days_better": "0/23"
         },
         "tirex_level": {
@@ -868,7 +917,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.09384974567505257,
+          "bonferroni_lower": -0.09387695550905793,
           "days_better": "0/23"
         },
         "tirex_ret5": {
@@ -879,7 +928,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07288955186352578,
+          "bonferroni_lower": -0.07291994079458927,
           "days_better": "0/23"
         },
         "B0v": {
@@ -908,7 +957,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06905810854699977,
+          "bonferroni_lower": -0.06908755433038329,
           "days_better": "0/23"
         },
         "chronos2_cov-b2n": {
@@ -919,7 +968,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.0680113570536757,
+          "bonferroni_lower": -0.0680514881486883,
           "days_better": "0/23"
         },
         "chronos2_level": {
@@ -930,7 +979,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.11409162369221704,
+          "bonferroni_lower": -0.11436191228815516,
           "days_better": "0/23"
         },
         "chronos2_ret5": {
@@ -941,7 +990,18 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06291917636695848,
+          "bonferroni_lower": -0.06295082546678908,
+          "days_better": "0/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": -0.03469618090768112,
+          "ci95": [
+            -0.038062620689690865,
+            -0.031632594952667736
+          ],
+          "p_one_sided": 1.0,
+          "holm_reject": false,
+          "bonferroni_lower": -0.039476673880779446,
           "days_better": "0/23"
         },
         "chronos3_base_cov-b2n": {
@@ -952,7 +1012,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.036902050846966954,
+          "bonferroni_lower": -0.03693383961630041,
           "days_better": "0/23"
         },
         "chronos3_base_level": {
@@ -963,7 +1023,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.20413786345453466,
+          "bonferroni_lower": -0.20688180243696336,
           "days_better": "0/23"
         },
         "chronos3_base_ret5": {
@@ -974,7 +1034,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.048018998084755196,
+          "bonferroni_lower": -0.048170858247934156,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b1": {
@@ -985,7 +1045,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04842896386317191,
+          "bonferroni_lower": -0.04844315660730842,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b2n": {
@@ -996,7 +1056,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04409663203159589,
+          "bonferroni_lower": -0.044097280098753903,
           "days_better": "0/23"
         },
         "chronos3_small_level": {
@@ -1007,7 +1067,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.1358622151454981,
+          "bonferroni_lower": -0.13654890973355657,
           "days_better": "0/23"
         },
         "chronos3_small_ret5": {
@@ -1018,7 +1078,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.050525562797229646,
+          "bonferroni_lower": -0.050676442779797506,
           "days_better": "0/23"
         },
         "timesfm25_level": {
@@ -1029,7 +1089,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.08341591593128966,
+          "bonferroni_lower": -0.08348031558114942,
           "days_better": "0/23"
         },
         "timesfm25_ret5": {
@@ -1040,7 +1100,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.0800084565108818,
+          "bonferroni_lower": -0.08010630069753974,
           "days_better": "0/23"
         },
         "tirex_level": {
@@ -1051,7 +1111,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.09495159881951501,
+          "bonferroni_lower": -0.09516227469181071,
           "days_better": "0/23"
         },
         "tirex_ret5": {
@@ -1062,7 +1122,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07421185191012712,
+          "bonferroni_lower": -0.07424130143252589,
           "days_better": "0/23"
         },
         "B0v": {
@@ -1093,7 +1153,7 @@
           ],
           "p_one_sided": 0.0205,
           "holm_reject": false,
-          "bonferroni_lower": -0.0013612048316041148,
+          "bonferroni_lower": -0.0014508451552531602,
           "days_better": "15/23"
         },
         "chronos2_cov-b2n": {
@@ -1104,7 +1164,7 @@
           ],
           "p_one_sided": 0.0065,
           "holm_reject": false,
-          "bonferroni_lower": -0.0007486379066234061,
+          "bonferroni_lower": -0.0007702615969377768,
           "days_better": "15/23"
         },
         "chronos2_level": {
@@ -1115,7 +1175,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.040434833500367036,
+          "bonferroni_lower": -0.040488094234734574,
           "days_better": "0/23"
         },
         "chronos2_ret5": {
@@ -1126,8 +1186,19 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.0037018128660953244,
+          "bonferroni_lower": 0.003650763816787699,
           "days_better": "20/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": 0.025744353389742125,
+          "ci95": [
+            0.022282504911818858,
+            0.03027983217316786
+          ],
+          "p_one_sided": 0.0,
+          "holm_reject": true,
+          "bonferroni_lower": 0.02135034093173867,
+          "days_better": "23/23"
         },
         "chronos3_base_cov-b2n": {
           "skill": 0.027976290158045036,
@@ -1137,7 +1208,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.02326949448703498,
+          "bonferroni_lower": 0.023246067986567694,
           "days_better": "23/23"
         },
         "chronos3_base_level": {
@@ -1148,7 +1219,7 @@
           ],
           "p_one_sided": 0.89525,
           "holm_reject": false,
-          "bonferroni_lower": -0.08741538629827084,
+          "bonferroni_lower": -0.08943906807374925,
           "days_better": "9/23"
         },
         "chronos3_base_ret5": {
@@ -1159,7 +1230,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.015032879881230412,
+          "bonferroni_lower": 0.015027908111296343,
           "days_better": "23/23"
         },
         "chronos3_small_cov-b1": {
@@ -1170,7 +1241,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.014972729650659726,
+          "bonferroni_lower": 0.014966143828698975,
           "days_better": "23/23"
         },
         "chronos3_small_cov-b2n": {
@@ -1181,7 +1252,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.018402783624313523,
+          "bonferroni_lower": 0.018383755460601815,
           "days_better": "23/23"
         },
         "chronos3_small_level": {
@@ -1192,7 +1263,7 @@
           ],
           "p_one_sided": 0.988,
           "holm_reject": false,
-          "bonferroni_lower": -0.043109713809153065,
+          "bonferroni_lower": -0.043670623181065196,
           "days_better": "4/23"
         },
         "chronos3_small_ret5": {
@@ -1203,7 +1274,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.014429354255969605,
+          "bonferroni_lower": 0.014413018377660113,
           "days_better": "23/23"
         },
         "timesfm25_level": {
@@ -1214,7 +1285,7 @@
           ],
           "p_one_sided": 0.9955,
           "holm_reject": false,
-          "bonferroni_lower": -0.012115783535333255,
+          "bonferroni_lower": -0.012149486415021043,
           "days_better": "6/23"
         },
         "timesfm25_ret5": {
@@ -1225,7 +1296,7 @@
           ],
           "p_one_sided": 0.959,
           "holm_reject": false,
-          "bonferroni_lower": -0.009822990816682637,
+          "bonferroni_lower": -0.009843863307240273,
           "days_better": "8/23"
         },
         "tirex_level": {
@@ -1236,7 +1307,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.02432728501092058,
+          "bonferroni_lower": -0.024337509370695308,
           "days_better": "3/23"
         },
         "tirex_ret5": {
@@ -1247,7 +1318,7 @@
           ],
           "p_one_sided": 0.78275,
           "holm_reject": false,
-          "bonferroni_lower": -0.008238496390938306,
+          "bonferroni_lower": -0.008387394434179506,
           "days_better": "9/23"
         },
         "B1": {
@@ -1276,7 +1347,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.0643799055217214,
+          "bonferroni_lower": -0.06443404481455849,
           "days_better": "0/23"
         },
         "chronos2_cov-b2n": {
@@ -1287,7 +1358,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06377866527422676,
+          "bonferroni_lower": -0.06384093659787182,
           "days_better": "0/23"
         },
         "chronos2_level": {
@@ -1298,7 +1369,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.1093253378763735,
+          "bonferroni_lower": -0.10944081005539427,
           "days_better": "0/23"
         },
         "chronos2_ret5": {
@@ -1309,7 +1380,18 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.059596379490507466,
+          "bonferroni_lower": -0.059640126632300235,
+          "days_better": "0/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": -0.03415255183596533,
+          "ci95": [
+            -0.03739062636450544,
+            -0.03115163387637635
+          ],
+          "p_one_sided": 1.0,
+          "holm_reject": false,
+          "bonferroni_lower": -0.03878751390945617,
           "days_better": "0/23"
         },
         "chronos3_base_cov-b2n": {
@@ -1320,7 +1402,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.03655299509432803,
+          "bonferroni_lower": -0.03657855308047976,
           "days_better": "0/23"
         },
         "chronos3_base_level": {
@@ -1331,7 +1413,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.15714339502709948,
+          "bonferroni_lower": -0.1588127545553192,
           "days_better": "0/23"
         },
         "chronos3_base_ret5": {
@@ -1342,7 +1424,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04559499376707464,
+          "bonferroni_lower": -0.04566112075504935,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b1": {
@@ -1353,7 +1435,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04592430752444414,
+          "bonferroni_lower": -0.04595138712405539,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b2n": {
@@ -1364,7 +1446,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04208780647448202,
+          "bonferroni_lower": -0.042105953582688954,
           "days_better": "0/23"
         },
         "chronos3_small_level": {
@@ -1375,7 +1457,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.10950929146688504,
+          "bonferroni_lower": -0.10989980018345961,
           "days_better": "0/23"
         },
         "chronos3_small_ret5": {
@@ -1386,7 +1468,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04675435656888206,
+          "bonferroni_lower": -0.04677189447548483,
           "days_better": "0/23"
         },
         "timesfm25_level": {
@@ -1397,7 +1479,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07564827382883074,
+          "bonferroni_lower": -0.07570176560128915,
           "days_better": "0/23"
         },
         "timesfm25_ret5": {
@@ -1408,7 +1490,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07339164574650327,
+          "bonferroni_lower": -0.07343252837134531,
           "days_better": "0/23"
         },
         "tirex_level": {
@@ -1419,7 +1501,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.09084175916203312,
+          "bonferroni_lower": -0.09092251236054268,
           "days_better": "0/23"
         },
         "tirex_ret5": {
@@ -1430,7 +1512,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07178481866658383,
+          "bonferroni_lower": -0.07181543972793107,
           "days_better": "0/23"
         },
         "B0v": {
@@ -1459,7 +1541,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06586294511322988,
+          "bonferroni_lower": -0.06596523933656763,
           "days_better": "0/23"
         },
         "chronos2_cov-b2n": {
@@ -1470,7 +1552,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06499324002151174,
+          "bonferroni_lower": -0.06508764040245704,
           "days_better": "0/23"
         },
         "chronos2_level": {
@@ -1481,7 +1563,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.11111923137662533,
+          "bonferroni_lower": -0.11132236791839747,
           "days_better": "0/23"
         },
         "chronos2_ret5": {
@@ -1492,7 +1574,18 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.060950896339225576,
+          "bonferroni_lower": -0.061047830309370284,
+          "days_better": "0/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": -0.03539020120947889,
+          "ci95": [
+            -0.03863830890208128,
+            -0.03247110815569647
+          ],
+          "p_one_sided": 1.0,
+          "holm_reject": false,
+          "bonferroni_lower": -0.040085320475666784,
           "days_better": "0/23"
         },
         "chronos3_base_cov-b2n": {
@@ -1503,7 +1596,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.03769049564295366,
+          "bonferroni_lower": -0.03773580818922207,
           "days_better": "0/23"
         },
         "chronos3_base_level": {
@@ -1514,7 +1607,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.15883200324815053,
+          "bonferroni_lower": -0.16057637762941757,
           "days_better": "0/23"
         },
         "chronos3_base_ret5": {
@@ -1525,7 +1618,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04710607186411032,
+          "bonferroni_lower": -0.04714481108991509,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b1": {
@@ -1536,7 +1629,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.047078204783718595,
+          "bonferroni_lower": -0.04710904464539375,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b2n": {
@@ -1547,7 +1640,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04321489551137984,
+          "bonferroni_lower": -0.04323518051307238,
           "days_better": "0/23"
         },
         "chronos3_small_level": {
@@ -1558,7 +1651,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.11088166253176862,
+          "bonferroni_lower": -0.11138348069444169,
           "days_better": "0/23"
         },
         "chronos3_small_ret5": {
@@ -1569,7 +1662,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04834028416440545,
+          "bonferroni_lower": -0.048401394251327626,
           "days_better": "0/23"
         },
         "timesfm25_level": {
@@ -1580,7 +1673,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07716863573287049,
+          "bonferroni_lower": -0.0772038390933706,
           "days_better": "0/23"
         },
         "timesfm25_ret5": {
@@ -1591,7 +1684,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07477679927785932,
+          "bonferroni_lower": -0.07477881630291676,
           "days_better": "0/23"
         },
         "tirex_level": {
@@ -1602,7 +1695,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.09185340779915926,
+          "bonferroni_lower": -0.09204848466160605,
           "days_better": "0/23"
         },
         "tirex_ret5": {
@@ -1613,7 +1706,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.072977628869804,
+          "bonferroni_lower": -0.07306397519718752,
           "days_better": "0/23"
         },
         "B0v": {
@@ -1644,7 +1737,7 @@
           ],
           "p_one_sided": 0.00075,
           "holm_reject": true,
-          "bonferroni_lower": 0.0019342362578875839,
+          "bonferroni_lower": 0.001892163129785908,
           "days_better": "18/23"
         },
         "chronos2_cov-b2n": {
@@ -1655,7 +1748,7 @@
           ],
           "p_one_sided": 0.00025,
           "holm_reject": true,
-          "bonferroni_lower": 0.0027284583598716217,
+          "bonferroni_lower": 0.0026932540223747535,
           "days_better": "18/23"
         },
         "chronos2_level": {
@@ -1666,7 +1759,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.03769113168695919,
+          "bonferroni_lower": -0.03772599562384331,
           "days_better": "2/23"
         },
         "chronos2_ret5": {
@@ -1677,8 +1770,19 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.006091030395479616,
+          "bonferroni_lower": 0.006051867908123999,
           "days_better": "21/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": 0.031209014672197055,
+          "ci95": [
+            0.02664172395134275,
+            0.03624301045038779
+          ],
+          "p_one_sided": 0.0,
+          "holm_reject": true,
+          "bonferroni_lower": 0.02476774398046136,
+          "days_better": "23/23"
         },
         "chronos3_base_cov-b2n": {
           "skill": 0.03311752693138614,
@@ -1688,7 +1792,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.027134189066663796,
+          "bonferroni_lower": 0.02702298902072826,
           "days_better": "23/23"
         },
         "chronos3_base_level": {
@@ -1699,7 +1803,7 @@
           ],
           "p_one_sided": 0.7045,
           "holm_reject": false,
-          "bonferroni_lower": -0.08320681198297683,
+          "bonferroni_lower": -0.08520466971522705,
           "days_better": "10/23"
         },
         "chronos3_base_ret5": {
@@ -1710,7 +1814,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.01835540388817718,
+          "bonferroni_lower": 0.01829591439427797,
           "days_better": "23/23"
         },
         "chronos3_small_cov-b1": {
@@ -1721,7 +1825,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.019477281061297258,
+          "bonferroni_lower": 0.019463140771320123,
           "days_better": "23/23"
         },
         "chronos3_small_cov-b2n": {
@@ -1732,7 +1836,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.022869760730206933,
+          "bonferroni_lower": 0.02283363842209909,
           "days_better": "23/23"
         },
         "chronos3_small_level": {
@@ -1743,7 +1847,7 @@
           ],
           "p_one_sided": 0.7415,
           "holm_reject": false,
-          "bonferroni_lower": -0.03859689722855312,
+          "bonferroni_lower": -0.03902197998209513,
           "days_better": "8/23"
         },
         "chronos3_small_ret5": {
@@ -1754,7 +1858,7 @@
           ],
           "p_one_sided": 0.0,
           "holm_reject": true,
-          "bonferroni_lower": 0.017402413092389754,
+          "bonferroni_lower": 0.017360422826951796,
           "days_better": "23/23"
         },
         "timesfm25_level": {
@@ -1765,7 +1869,7 @@
           ],
           "p_one_sided": 0.57625,
           "holm_reject": false,
-          "bonferroni_lower": -0.01006397158434932,
+          "bonferroni_lower": -0.010109491508928842,
           "days_better": "9/23"
         },
         "timesfm25_ret5": {
@@ -1776,7 +1880,7 @@
           ],
           "p_one_sided": 0.25625,
           "holm_reject": false,
-          "bonferroni_lower": -0.00647449963152414,
+          "bonferroni_lower": -0.006509667581633239,
           "days_better": "9/23"
         },
         "tirex_level": {
@@ -1787,7 +1891,7 @@
           ],
           "p_one_sided": 0.8335,
           "holm_reject": false,
-          "bonferroni_lower": -0.020102256980494285,
+          "bonferroni_lower": -0.020171054660885424,
           "days_better": "8/23"
         },
         "tirex_ret5": {
@@ -1798,7 +1902,7 @@
           ],
           "p_one_sided": 0.11725,
           "holm_reject": false,
-          "bonferroni_lower": -0.005251056619367975,
+          "bonferroni_lower": -0.005255252885860293,
           "days_better": "10/23"
         },
         "B1": {
@@ -1827,7 +1931,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06257820665487551,
+          "bonferroni_lower": -0.06260660742767497,
           "days_better": "0/23"
         },
         "chronos2_cov-b2n": {
@@ -1838,7 +1942,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06174794312082279,
+          "bonferroni_lower": -0.06175463108168404,
           "days_better": "0/23"
         },
         "chronos2_level": {
@@ -1849,7 +1953,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.10789325951551512,
+          "bonferroni_lower": -0.10808687498251097,
           "days_better": "0/23"
         },
         "chronos2_ret5": {
@@ -1860,7 +1964,18 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.05792516312018242,
+          "bonferroni_lower": -0.05799950033187345,
+          "days_better": "0/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": -0.03223448884279767,
+          "ci95": [
+            -0.03570952499278298,
+            -0.02891908243601911
+          ],
+          "p_one_sided": 1.0,
+          "holm_reject": false,
+          "bonferroni_lower": -0.037239605051336014,
           "days_better": "0/23"
         },
         "chronos3_base_cov-b2n": {
@@ -1871,7 +1986,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.0350304859143935,
+          "bonferroni_lower": -0.03507657100848473,
           "days_better": "0/23"
         },
         "chronos3_base_level": {
@@ -1882,7 +1997,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.15583428706583846,
+          "bonferroni_lower": -0.15750684100443876,
           "days_better": "0/23"
         },
         "chronos3_base_ret5": {
@@ -1893,7 +2008,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.043994503736290796,
+          "bonferroni_lower": -0.04400398001572853,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b1": {
@@ -1904,7 +2019,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04323003822526237,
+          "bonferroni_lower": -0.04324618809899709,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b2n": {
@@ -1915,7 +2030,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.03952428378894133,
+          "bonferroni_lower": -0.039577790775074104,
           "days_better": "0/23"
         },
         "chronos3_small_level": {
@@ -1926,7 +2041,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.10754918048586093,
+          "bonferroni_lower": -0.10778573083005945,
           "days_better": "0/23"
         },
         "chronos3_small_ret5": {
@@ -1937,7 +2052,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04504104089759942,
+          "bonferroni_lower": -0.0450543983297698,
           "days_better": "0/23"
         },
         "timesfm25_level": {
@@ -1948,7 +2063,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07474930573146679,
+          "bonferroni_lower": -0.07481391499458306,
           "days_better": "0/23"
         },
         "timesfm25_ret5": {
@@ -1959,7 +2074,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07137274900265522,
+          "bonferroni_lower": -0.07150404425346775,
           "days_better": "0/23"
         },
         "tirex_level": {
@@ -1970,7 +2085,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.0874829628305861,
+          "bonferroni_lower": -0.08761334031545533,
           "days_better": "0/23"
         },
         "tirex_ret5": {
@@ -1981,7 +2096,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06959570197430125,
+          "bonferroni_lower": -0.06963875671361747,
           "days_better": "0/23"
         },
         "B0v": {
@@ -2010,7 +2125,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06452567836973538,
+          "bonferroni_lower": -0.06459484143760917,
           "days_better": "0/23"
         },
         "chronos2_cov-b2n": {
@@ -2021,7 +2136,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06369627416118821,
+          "bonferroni_lower": -0.06382340640922234,
           "days_better": "0/23"
         },
         "chronos2_level": {
@@ -2032,7 +2147,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.10990653914116143,
+          "bonferroni_lower": -0.11021734414090412,
           "days_better": "0/23"
         },
         "chronos2_ret5": {
@@ -2043,7 +2158,18 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.06029070573387672,
+          "bonferroni_lower": -0.06036839760767497,
+          "days_better": "0/23"
+        },
+        "chronos3_base_cov-b1": {
+          "skill": -0.03428530446768496,
+          "ci95": [
+            -0.0377040766806544,
+            -0.031128855390366805
+          ],
+          "p_one_sided": 1.0,
+          "holm_reject": false,
+          "bonferroni_lower": -0.03923956061928738,
           "days_better": "0/23"
         },
         "chronos3_base_cov-b2n": {
@@ -2054,7 +2180,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.03693002127280596,
+          "bonferroni_lower": -0.03696356415742386,
           "days_better": "0/23"
         },
         "chronos3_base_level": {
@@ -2065,7 +2191,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.15828945517953474,
+          "bonferroni_lower": -0.16006969749097721,
           "days_better": "0/23"
         },
         "chronos3_base_ret5": {
@@ -2076,7 +2202,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.046042787654549534,
+          "bonferroni_lower": -0.04613786031419921,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b1": {
@@ -2087,7 +2213,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04497617843526424,
+          "bonferroni_lower": -0.04501197957680857,
           "days_better": "0/23"
         },
         "chronos3_small_cov-b2n": {
@@ -2098,7 +2224,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.04120452251686389,
+          "bonferroni_lower": -0.04121886181766373,
           "days_better": "0/23"
         },
         "chronos3_small_level": {
@@ -2109,7 +2235,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.1094750749539645,
+          "bonferroni_lower": -0.10966382985135958,
           "days_better": "0/23"
         },
         "chronos3_small_ret5": {
@@ -2120,7 +2246,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.047154071789200426,
+          "bonferroni_lower": -0.04717819621729065,
           "days_better": "0/23"
         },
         "timesfm25_level": {
@@ -2131,7 +2257,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07676028159202365,
+          "bonferroni_lower": -0.07686828336883793,
           "days_better": "0/23"
         },
         "timesfm25_ret5": {
@@ -2142,7 +2268,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07319480148615955,
+          "bonferroni_lower": -0.07330512225774607,
           "days_better": "0/23"
         },
         "tirex_level": {
@@ -2153,7 +2279,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.0892737247388085,
+          "bonferroni_lower": -0.08933692989460888,
           "days_better": "0/23"
         },
         "tirex_ret5": {
@@ -2164,7 +2290,7 @@
           ],
           "p_one_sided": 1.0,
           "holm_reject": false,
-          "bonferroni_lower": -0.07131365322977543,
+          "bonferroni_lower": -0.07134150320390324,
           "days_better": "0/23"
         },
         "B0v": {
@@ -2191,6 +2317,7 @@
       "B0v": [
         "chronos2_cov-b2n",
         "chronos2_ret5",
+        "chronos3_base_cov-b1",
         "chronos3_base_cov-b2n",
         "chronos3_base_ret5",
         "chronos3_small_cov-b1",
@@ -2203,6 +2330,7 @@
     "frozen": {
       "B0v": [
         "chronos2_ret5",
+        "chronos3_base_cov-b1",
         "chronos3_base_cov-b2n",
         "chronos3_base_ret5",
         "chronos3_small_cov-b1",
@@ -2217,6 +2345,7 @@
         "chronos2_cov-b1",
         "chronos2_cov-b2n",
         "chronos2_ret5",
+        "chronos3_base_cov-b1",
         "chronos3_base_cov-b2n",
         "chronos3_base_ret5",
         "chronos3_small_cov-b1",

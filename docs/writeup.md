@@ -282,6 +282,7 @@ arms are 10-seed ensembles (which favours GBDT).
 | Raw-book transformer hybrid (3 seeds) | +0.333 % [+0.251, +0.405] | 19/23 | −0.088 % |
 | DeepLOB (3 seeds) | +0.271 % [+0.200, +0.349] | 22/23 | — |
 | Chronos-3-small, depth vs top-of-book covariates (zero-shot) | +0.366 % (no placebo) | 23/23 | — |
+| Chronos-3-base, depth vs top-of-book covariates (zero-shot) | +0.253 % (no placebo) | 21/23 | — |
 
 - The four trained families give +0.18 % to +0.33 %.
 - **Removal ablations overstate depth.** Zeroing DeepLOB's depth channels costs 3.13 %, more
@@ -342,10 +343,12 @@ arms are 10-seed ensembles (which favours GBDT).
 - **Zero-shot on price levels,** every model (Chronos-2, Chronos-3-small/base, TimesFM-2.5,
   TiRex) loses to the volatility-scaled random walk B0v (−0.6 % to −3.5 %).
 - **On 5 s returns,** Chronos-3-base (+2.2 %), Chronos-3-small (+2.0 %) and Chronos-2 (+1.1 %)
-  beat B0v after Holm correction; TiRex and TimesFM-2.5 do not.
+  beat B0v after Holm correction; TiRex and TimesFM-2.5 do not. In all, 8 of the 16 registered
+  configurations beat B0v.
 - **With order-book covariates,** Chronos-3-base reaches +3.2 % over B0v (23/23 days), the best
-  foundation-model result, and depth covariates add +0.37 % to Chronos-3-small over top-of-book
-  covariates alone (23/23 days).
+  foundation-model result. Depth covariates add +0.37 % to Chronos-3-small (23/23 days) and
+  +0.25 % to Chronos-3-base (21/23) over top-of-book covariates alone: zero-shot, the same size
+  as the GBDT's depth increment.
 - **No configuration beats B1 or B2n** under any calibration variant. The best is 3.1 % behind
   B1 and worse on every test day: zero-shot models recover about half of B1's skill over the
   random walk, and only when handed the order-book covariates that B1 is built from.

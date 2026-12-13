@@ -916,3 +916,24 @@ and is reorganised around the controls that changed conclusions (§5.1): E14 (hy
 E15, E17 A/B, the Shapley decomposition and E09 main are folded in; the "pending" E11 bullets
 are replaced by results. Model families are compared on one table (§4.3) and the depth contrast
 across families on another (§4.4).
+
+## 2026-12-13 · E03 — registered cell Chronos-3-base `cov-b1` added (split R; prereg `2026-12-12-tsfm-panel.md`)
+The cell the audit found missing ran on Ferranti (job 540237_8). `e03_tsfm_panel.py score` now
+covers all 16 registered configurations. Chronos-3-base cov-b1: +2.99 % [+2.65, +3.36] vs B0v
+(Holm reject, 23/23); −3.34 % vs B1 and −3.47 % vs B2n (0/23 days each). **8 of 16
+configurations beat B0v** (raw); none beats B1 or B2n under any calibration. Verdicts unchanged.
+
+Descriptive input contrasts (`experiments/e03_contrasts.py` → `results/e03_contrasts.json`,
+raw calibration, day bootstrap):
+
+| Contrast | Skill | 95 % | Days |
+|---|---|---|---|
+| Chronos-3-small depth covariates vs top-of-book covariates | +0.366 % | [+0.307, +0.429] | 23/23 |
+| **Chronos-3-base depth covariates vs top-of-book covariates** | **+0.253 %** | [+0.186, +0.319] | 21/23 |
+| Chronos-2 depth vs top-of-book covariates | +0.087 % | [+0.025, +0.153] | 18/23 |
+| Chronos-3-base top-of-book covariates vs returns only | +0.796 % | [+0.620, +1.012] | 22/23 |
+| Chronos-3-base vs small, top-of-book covariates | +0.810 % | [+0.694, +0.958] | 23/23 |
+
+The depth increment in the two Chronos-3 models (+0.25 %, +0.37 %) is the size GBDT finds
+(+0.24 %), with no training on this data. There is no placebo arm for the zero-shot models; E16
+adds one for the fine-tuned Chronos-2.
