@@ -78,3 +78,17 @@ transferable result is a protocol rule, not a new paper: report placebo **and** 
 Ĝ = 1 − L(placebo)/L(removal). In 38/80 EPF cells Ĝ < 0 (donor refit worse than removal), so
 "beats its placebo" overstated the value. Next for the cross-domain question, only if pursued:
 a rolling-recalibration rerun with an interval-based rule, registered first.
+
+## E20 outcome (2026-12-13; `docs/log.md`)
+- Addition 1 is done. H2 and H3 pass: depth and trade flow keep their value against a
+  state-matched donor (+0.210 %, +0.277 %, 23/23). H1 failed because the positive control
+  (touch) is redundant given depth, not because the placebo lacks power. Size fails narrowly for
+  depth (lag-1 vs lag-2 −0.016 %).
+- On BTC GBDT, Ĝ ≈ 0 for every family and donor, while E25 found Ĝ significantly negative in 38 of
+  80 EPF cells. Donor AUC is near 1 on BTC and ≈ 0.5 for EPF seasonal donors, and predicts Ĝ in
+  neither. The paper's methodological contribution narrows to: (i) the identity
+  Δ_plac = Δ_rem − G, (ii) Ĝ as the reported diagnostic, (iii) two real regimes where it is ≈ 0
+  and where it is strongly negative. A main-track paper would need a third regime and a
+  learner-side explanation (sample size, drift, regularisation) of when Ĝ < 0. That is E25b's
+  job: rolling recalibration on EPF plus a sample-size sweep on BTC (subsample training days),
+  with a new pre-registration.

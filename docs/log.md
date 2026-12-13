@@ -1154,3 +1154,52 @@ DE; Zenodo 4624805, hashes in `data/xdomain/epf/SHA256SUMS`); last 728 days test
 - **Reading:** the cross-domain "go" is not earned on substance. What transfers is a
   protocol rule: always report the placebo **and** removal contrasts with Ĝ; a negative Ĝ
   flags a learner artefact that makes the placebo overstate.
+
+## 2026-12-13 · E20 — attribution audit within one learner (prereg `2026-12-13-attribution-audit.md`)
+`experiments/e20_attribution.py` → `results/e20_attribution.json`; donor gain from
+`experiments/e20_ghat.py` → `results/e20_ghat.json`. GBDT, split R, train Sep 2–28 for every arm,
+seeds 0–2, 23 test days, 372 951 test rows identical across arms (asserted). 39 fits, 8975 s.
+
+Value of each family (skill of full B2n over the arm; day-bootstrap 95 % interval; days better):
+
+| Family | Removal | Lag-1 placebo | Lag-2 placebo | State-matched donor |
+|---|---|---|---|---|
+| depth (34) | +0.216 % [+0.181, +0.247] 23/23 | +0.212 % [+0.188, +0.235] 23/23 | +0.196 % [+0.169, +0.220] 23/23 | +0.210 % [+0.184, +0.235] 23/23 |
+| touch (14) | −0.079 % [−0.145, −0.018] 8/23 | −0.071 % [−0.136, −0.011] 8/23 | −0.066 % [−0.130, −0.006] 8/23 | −0.070 % [−0.134, −0.010] 8/23 |
+| trades (9) | +0.274 % [+0.226, +0.323] 23/23 | +0.249 % [+0.203, +0.293] 23/23 | +0.265 % [+0.224, +0.306] 23/23 | +0.277 % [+0.231, +0.323] 23/23 |
+
+- **H2 (primary) passes:** full vs state-matched depth +0.210 %, 23/23 days, all three seeds
+  positive, Holm-rejected. Depth's value is not a by-product of breaking its link to the market
+  state (volatility, trade count, L1 imbalance, spread). Every row found a donor in its fine
+  stratum (fallback rate 0).
+- **H3 passes:** full vs state-matched trades +0.277 %, 23/23, Holm-rejected.
+- **H1 (power) fails.** Full vs lag-1 touch −0.071 %: the touch family is not worth anything once
+  depth, trades, returns and volatility are in the model; removing it *helps* by 0.08 % (8/23
+  days). The prereg reads an H1 failure as "the placebo has no power". The same run contradicts
+  that reading: the same placebo detects depth and trades on 23/23 days, and for touch it agrees
+  with removal to within 0.01 %. The registered positive control was badly chosen (touch is
+  redundant given the depth aggregates, which contain level 1). H1 is still recorded as failed;
+  no other positive control is substituted after the fact.
+- **Write-up rule:** |match − lag1| / lag1 for depth = 0.8 % (< 25 %), so the write-up reports the
+  previous-day and state-matched nulls as agreeing.
+- **Size: fails for depth, holds for touch and trades.** Lag-1 vs lag-2 depth −0.016 %
+  [−0.025, −0.007] (7/23 days; the seed × day interval [−0.038, +0.009] contains 0). Per the prereg,
+  the previous-day placebo is not an exactly clean null for depth: a two-day-old donor is
+  0.016 % less harmful than yesterday's. The effect is 7 % of the depth value and does not change
+  any depth conclusion; touch +0.005 % [−0.003, +0.014], trades +0.017 % [−0.002, +0.034].
+- **Donor gain Ĝ = 1 − L(donor)/L(removal) (descriptive):** |Ĝ| ≤ 0.026 % in all 9 cells; as a
+  share of the removal value, depth 2 % / 9 % / 3 % (lag1 / lag2 / match), trades 9 % / 3 % / −1 %.
+  Only depth lag-2 (+0.020 % [+0.009, +0.031]) and touch lag-2 (−0.013 % [−0.025, −0.002]) exclude
+  0 on the day bootstrap, and no cell does on the seed × day interval. The GBDT refit neither
+  extracts nor suffers from misaligned donors: on BTC at 5 s, removal, placebo and matched
+  placebo measure the same thing.
+- **Detectability does not predict Ĝ.** A classifier separates aligned from donor rows almost
+  perfectly (AUC: depth lag1 0.996, match 0.980; touch 0.997, 0.996; trades 0.944, 0.911), yet
+  Ĝ ≈ 0. In E25 (EPF) low-AUC seasonal donors still carried information and high-AUC lag-1
+  donors damaged fits. Donor AUC is not a usable diagnostic in either direction; Ĝ is.
+- **Reading:** the referee objection the audit was built for (the placebo handicaps the model by
+  breaking state dependence) is answered for depth and trades: the matched null gives the same
+  value. The contrast with E25 is the cross-domain result: with ~1 M rows and a family the
+  learner can ignore, Ĝ ≈ 0 and removal is safe; with ~1–2 k daily rows under drift (EPF), Ĝ is
+  often significantly negative and the placebo overstates. Which control is safe depends on the
+  learner–data regime, and Ĝ measures it.

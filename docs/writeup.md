@@ -237,6 +237,18 @@ after masked autoencoders [he2021mae]; Diebold–Mariano-style paired loss compa
 - **Placebo lags (E11).** Against depth lagged within the day by 5 min, 1 h, 6 h and 24 h, B2n
   gains +0.233 %, +0.243 %, +0.259 % and +0.255 % (22–23/23 days). Depth lagged by ≥ 1 h is worth
   nothing over B1; the book state that helps at 5 s does not persist over minutes.
+- **State-matched null (E20, registered).** A referee can object that the previous-day placebo
+  breaks depth's link to the current market state and so handicaps the refit. Against depth drawn
+  from a random previous-day row in the same state stratum (volatility, trade count, L1 imbalance,
+  spread), B2n gains +0.210 % [+0.184, +0.235], 23/23 days (3 seeds, train Sep 2–28), against
+  +0.212 % for the previous-day placebo and +0.216 % for removal. Trade-flow features behave the
+  same way (+0.277 % matched, +0.274 % removal). The donor gain Ĝ = 1 − L(placebo)/L(removal) is
+  within ±0.03 % for every family and donor, even though a classifier tells donor from aligned rows
+  apart with AUC 0.91–0.997: the GBDT simply ignores misaligned inputs. One registered check
+  failed: depth lagged two days is 0.016 % [0.007, 0.025] less harmful than one day (7 % of the
+  depth value), so the previous-day placebo is not an exactly clean null for depth. The registered
+  positive control also failed: top-of-book features add nothing once depth and trades are in the
+  model (removal −0.08 %), and every control agrees on that.
 - **Causal mask (E11).** Refit on rows eligible at t, without the forward-looking validity mask:
   +0.233 % [+0.197, +0.269], 23/23.
 - **The learner's own settings (E17-A, registered).** Under seven LightGBM settings (15 to 255
@@ -352,7 +364,10 @@ arms are 10-seed ensembles (which favours GBDT).
   test time, against +0.22 % from refitting. Removal overstates and in-model masking
   understates. The refit against a placebo arm is the control we rely on. It measures the
   value of correct timing given the donor day, not total information, and the three numbers
-  come from different learners, so they should not be chained into a single ratio.
+  come from different learners, so they should not be chained into a single ratio. Within the
+  GBDT, removal, the previous-day placebo and a state-matched placebo agree to within 0.01 %
+  (E20); on day-ahead electricity prices the same controls disagree, because refits on misaligned
+  covariates are often worse than no covariate (E25). The donor gain Ĝ separates the two cases.
 
 ### 4.5 Across symbols and tick sizes (E10; split R; one seed)
 | Pair | Relative tick | B1 vs B0v | B2n vs B1 | B2n vs placebo | Pooled B1 vs own | Leave-one-out / own |
@@ -487,6 +502,7 @@ into.
 | The perp lead lasts about 0.5 s (E09) | strong own-market baseline | zero at ≥ 250 ms |
 | Yesterday's depth "helps" the hybrid (+0.18 %, seed 0) | 3 seeds | −0.09 %, as a placebo should |
 | Depth beats its placebo after LoRA (+0.19 %, registered G3 passes) | the no-depth arm | depth vs no depth +0.015 %; the placebo hurts |
+| "Depth only looks useful because the placebo breaks its link to market state" (referee) | state-matched donor (E20) | +0.210 % vs +0.212 %; same value |
 | The hybrid's touch gain is "10 s of top-of-book history" (E14) | window-length ablation | one 100 ms frame keeps 90 % of it |
 | 76 % of B1's skill is "scale" (E08) | factor out asymmetry; all 24 orders | 13 % width, 42 % symmetric |
 
@@ -521,6 +537,8 @@ into.
 2. Build update-anchored features; prove causality with truncation and perturbation tests.
 3. For every feature-family claim, fit a time-shifted placebo of that family. Non-cyclic
    donors; same rows; same seeds. Prefer it to removal, which also measures architecture damage.
+   Report removal too, with Ĝ = 1 − L(placebo)/L(removal): Ĝ < 0 means the misaligned donor
+   damaged the refit and the placebo overstates. Donor detectability (AUC) does not predict Ĝ.
 4. Report seed × day intervals; never a single default seed.
 5. Decompose skill into scale and location; remove the catch-up window.
 6. For cross-market claims, use a per-delay placebo and both directions, against a strong
