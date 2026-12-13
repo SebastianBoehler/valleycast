@@ -28,6 +28,10 @@ architecture, optimisation and the input distribution. Then
 
   Δ̂_rem − Δ̂_plac = G(X̃) + [ε(W) − ε(W, X̃)].
 
+On fitted losses this identity is just algebra: Δ̂_rem − Δ̂_plac = L̂(rem) − L̂(plac). One learner
+alone cannot separate G(X̃) from the learner term. The separation needs a second learner whose
+removal operator is clean (trees, the Lasso), or a placebo-vs-placebo check.
+
 When G(X̃) ≈ 0, a gap between removal and placebo measures **learner artefact**: how much the
 model is damaged by the removal operator itself, not information. In DeepLOB, removal costs
 3.13 % and the placebo 0.271 %. GBDT's placebo-vs-removal contrast (−0.004 %) bounds G(X̃) near 0
