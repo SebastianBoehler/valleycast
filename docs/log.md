@@ -1148,7 +1148,7 @@ DE; Zenodo 4624805, hashes in `data/xdomain/epf/SHA256SUMS`); last 728 days test
   0.63–0.86); lag-7 and lag-364 are hard (0.42–0.71, mostly ≈ 0.5). Low AUC did not imply a
   clean placebo (seasonal donors carry information, as the method note predicts).
 - **Caveats:** one fit for two test years. Base models are weak against the published
-  daily-recalibrated LEAR/DNN benchmarks, and covariates often *hurt* (14 of 20 removal values
+  daily-recalibrated LEAR/DNN benchmarks, and covariates often *hurt* (13 of 20 removal values
   ≤ +1.5 %). A rerun with rolling recalibration and an interval-based rule needs its own
   pre-registration before any claim.
 - **Reading:** the cross-domain "go" is not earned on substance. What transfers is a
