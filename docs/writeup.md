@@ -15,7 +15,7 @@ limit-order-book (LOB) forecasting:
 - seed × day inference;
 - decision rules fixed in a pre-registration committed to GitHub before each test.
 
-The paper's main point is that these controls change conclusions. Eight times in this project a
+The paper's main point is that these controls change conclusions. Nine times in this project a
 result that would have been reported under the usual protocol changed sign, size or meaning once a
 control was added (Section 5.1). The findings that survive:
 1. **Top-of-book skill is mostly not volatility.** A gradient-boosted quantile model on
@@ -463,6 +463,7 @@ into.
 | The perp lead lasts about 0.5 s (E09) | strong own-market baseline | zero at ≥ 250 ms |
 | Yesterday's depth "helps" the hybrid (+0.18 %, seed 0) | 3 seeds | −0.09 %, as a placebo should |
 | Depth beats its placebo after LoRA (+0.19 %, registered G3 passes) | the no-depth arm | depth vs no depth +0.015 %; the placebo hurts |
+| The hybrid's touch gain is "10 s of top-of-book history" (E14) | window-length ablation | one 100 ms frame keeps 90 % of it |
 | 76 % of B1's skill is "scale" (E08) | factor out asymmetry; all 24 orders | 13 % width, 42 % symmetric |
 
 - **Shows:** on liquid, small-tick crypto spot books, a small piece of 5 s information sits
