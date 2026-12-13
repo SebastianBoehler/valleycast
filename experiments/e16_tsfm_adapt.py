@@ -21,9 +21,8 @@ import numpy as np
 import polars as pl
 
 import e03_tsfm_panel as e03
-import e08_decomposition as e08
 from valleycast import splits
-from valleycast.features import add_sigma, load_quantile_models, predict_bp
+from valleycast.features import add_sigma
 from valleycast.metrics import QUANTILES
 
 DATA = Path("data")
@@ -212,6 +211,9 @@ def snap(q: np.ndarray, sig: np.ndarray, c: float) -> np.ndarray:
 
 
 def score() -> None:
+    import e08_decomposition as e08  # imports LightGBM: kept out of the GPU paths (libomp clash with TimesFM on macOS)
+    from valleycast.features import load_quantile_models, predict_bp
+
     frames = {s: add_sigma(pl.concat([e03.origins(d) for d in days])) for s, days in e03.SPLITS.items()}
     tr = add_sigma(pl.concat([pl.read_parquet(e03.E04 / "train" / f"{d.isoformat()}.parquet") for d in splits.TRAIN_R]))
     zq = np.quantile(tr.filter("valid")["z"].to_numpy(), QUANTILES)
