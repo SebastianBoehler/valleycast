@@ -55,3 +55,18 @@ Three independent reads from the same brief ([brief](2026-12-13-novelty-brief.md
 Cheapest decisive check: item 1 for GBDT only (all inputs already exist). If state-matched donors
 or conditional permutation change the depth estimate materially, the method section changes
 before anything else is built.
+
+## Research-gap check (GPT-6.3, [report](2026-12-13-gap-gpt.md))
+- **Partly filled.** Auditing text and multimodal forecasting gains with shuffled or misaligned
+  context exists: Sridhar et al. (arXiv:2608.22321) find Time-MMD text perturbations change MSE by
+  ≤ 0.16 %; TaTS, TRACE and MUSE-Bench shuffle or misalign text; Ning & Zhu refit with 28-day
+  shifted text. A pure "audit multimodal claims" paper would be a replication.
+- **Open, to our knowledge:** a within-learner comparison of removal, inference-time shuffles,
+  placebo refits, seasonal shifts and state-matched donors across numeric and text input families,
+  with a theory of what each estimates and diagnostics that predict where they disagree.
+- Draft theory: [docs/method-note.md](../method-note.md) (placebo = removal − donor gain; the
+  removal–placebo gap = donor gain + learner artefact; detectability and placebo-vs-placebo as
+  diagnostics). E20 is the in-domain pilot of the diagnostics.
+- Go / no-go for the cross-domain paper (E25): pilot on EPF-DE (load and renewable forecasts) and
+  Time-MMD/TaTS. Proceed only if the choice of control changes a conclusion reproducibly or the
+  diagnostics predict disagreement on held-out tasks; otherwise keep the paper finance-focused.
