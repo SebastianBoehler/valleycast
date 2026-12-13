@@ -333,8 +333,9 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
         net.eval()
         out = []
         with torch.no_grad():
-            for i in range(0, len(Z[k]), 4096):
-                sl = slice(i, i + 4096)
+            eb = max(256, 4096 * T // max(TL, T))  # eval batch shrinks for long windows (memory only)
+            for i in range(0, len(Z[k]), eb):
+                sl = slice(i, i + eb)
                 x = grid.windows(G[k][sl], cfg["seq"], length=TL, drop=drop) if G else None
                 out.append(net(TB[k][sl], x))
         net.train()
