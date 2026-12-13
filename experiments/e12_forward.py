@@ -134,9 +134,12 @@ def score() -> None:
     full = add_sigma(eligible_at_t(raw.sort("ts")))
     pl_full = add_sigma(plac_raw.sort("ts"))
     assert full["ts"].equals(pl_full["ts"])
+    sig = full["sigma"].to_numpy()
+    # models predict z = y / sigma; forecasts in bp are sigma x z-deciles (amendment 2: the first
+    # version of this script compared z-deciles with y in bp; caught before any forward day was scored)
     q = {"B1": _ensemble("B1", full, b1, man), "B2n": _ensemble("B2n", full, b2n, man),
          "B2n-p": _ensemble("B2n-p", pl_full, b2n, man)}
-    sig = full["sigma"].to_numpy()
+    q = {k: sig[:, None] * v for k, v in q.items()}
     q["B0v"] = sig[:, None] * zq
     y, days = full["y"].to_numpy(), full["day"].to_numpy()
     masks = {"valid": full["valid"].to_numpy(), "eligible_at_t": full["elig"].to_numpy() & np.isfinite(y)}

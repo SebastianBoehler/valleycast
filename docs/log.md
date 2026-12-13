@@ -1026,3 +1026,16 @@ run on CPU after the libomp fix. On these origins B1 is +6.13 % and B2n +6.24 % 
 Reading for C7: no adaptation we tried — LoRA, full fine-tuning, 1 s inputs, matched context,
 known-future covariates — brings a foundation model within 2.6 % of the GBDT on top-of-book
 features. The order-book covariates are where their skill comes from.
+
+## 2026-12-13 · E19 registered; E12 scoring bug fixed before any forward day (amendment 2)
+- **E19** (`docs/prereg/2026-12-13-forward-hybrid.md`, commit 5416b71, pushed before any E19 fit):
+  forward test of the raw-book hybrid on E12's 28 days. H1 hyb_full vs E12 GBDT B2n, H2 hyb_L1 vs
+  mlp_B1, H3 hyb_full vs hyb_plac; 5 seeds per arm, trained on E12's window (11-13 … 12-10).
+  `e14_seq.py --split fwd` fits and saves weights and normalisation; `e19_forward.py` hashes and
+  scores. Training rows: 1 194 679, the same count as E12's fit.
+- **E12 bug.** `e12_forward.py score` compared the GBDT's z-deciles with y in bp (σ missing).
+  Found by E19's dry run on training days; fixed and recorded as amendment 2 of the E12 prereg.
+  No forward day had been scored, and the frozen models are unchanged.
+- **macOS OpenMP.** LightGBM predicting in a process that has run torch segfaults, and torch
+  segfaults if LightGBM's runtime loads first. E19 loads torch first and runs the GBDT
+  comparators in a child process that never imports torch.

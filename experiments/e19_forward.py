@@ -16,23 +16,28 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
 import polars as pl
-import torch
+
+if sys.argv[1:2] != ["gbdt"]:  # macOS: torch's OpenMP must load before LightGBM's (as in e14_seq.py)
+    import torch  # noqa: F401
 
 sys.path.insert(0, str(Path(__file__).parent))
 import e04_depth_replication as e04  # noqa: E402
 import e08_decomposition as e08  # noqa: E402
 import e12_forward as e12  # noqa: E402
-import e14_seq as e14  # noqa: E402
 from e11_depth_anatomy import eligible_at_t  # noqa: E402
 from valleycast.features import add_sigma, day_start_ms  # noqa: E402
-from valleycast.metrics import pinball  # noqa: E402
 from valleycast.seqdata import C, STEPS, build_day, grid_path  # noqa: E402
+
+# On macOS, LightGBM predicting in a process that has run torch segfaults (two OpenMP runtimes), so
+# the GBDT comparators run in a child process that never imports torch.
 
 DATA = Path("data")
 MODELS = DATA / "models" / "e19"
@@ -48,6 +53,7 @@ def _sha(p: Path) -> str:
 
 
 def hash_models() -> None:
+    import torch
     files = {f"{a}_s{s}.pt": MODELS / f"{a}_s{s}.pt" for a in ARMS for s in SEEDS}
     missing = [k for k, p in files.items() if not p.exists()]
     assert not missing, f"missing models: {missing}"
@@ -76,6 +82,9 @@ def _grid(days: list[date]) -> tuple[np.ndarray, list[str]]:
 
 def _predict(arm: str, df: pl.DataFrame, g: np.ndarray, big: np.ndarray, man: dict | None) -> np.ndarray:
     """5-seed mean of sorted deciles, in bp."""
+    import torch
+
+    import e14_seq as e14
     out = []
     for s in SEEDS:
         p = MODELS / f"{arm}_s{s}.pt"
@@ -133,9 +142,13 @@ def score(dry_run: list[str] | None = None) -> None:
     off = full["ts"].to_numpy() - np.array([day_start_ms(date.fromisoformat(x)) for x in full["day"].to_list()])
     assert np.all(off % 100 == 0)
     g = np.array([ix[x] for x in full["day"].to_list()]) * STEPS + off // 100
-    q = {a: _predict(a, full, g, big, man) for a in ARMS}
-    q["gbdt_B1"] = e12._ensemble("B1", full, b1, man12)
-    q["gbdt_B2n"] = e12._ensemble("B2n", full, b2n, man12)
+    with tempfile.TemporaryDirectory() as tmp:  # GBDT first, in a process without torch
+        full.select("ts", *sorted(set(b1) | set(b2n))).write_parquet(Path(tmp) / "rows.parquet")
+        subprocess.run([sys.executable, __file__, "gbdt", "--io", tmp], check=True)
+        gz = np.load(Path(tmp) / "gbdt.npz")
+        sig = full["sigma"].to_numpy()[:, None]
+        q = {"gbdt_B1": sig * gz["B1"], "gbdt_B2n": sig * gz["B2n"]}  # z-deciles -> bp
+    q.update({a: _predict(a, full, g, big, man) for a in ARMS})
     y, days = full["y"].to_numpy(), full["day"].to_numpy()
     masks = {"valid": full["valid"].to_numpy() & np.isfinite(y), "eligible_at_t": full["elig"].to_numpy() & np.isfinite(y)}
     order = [c.isoformat() for c in certified]
@@ -174,9 +187,17 @@ def score(dry_run: list[str] | None = None) -> None:
     print(f"{len(order)} days" + ("" if final else f" | interim, no verdict before {e12.N_FINAL} days"))
 
 
+def gbdt(io: str) -> None:
+    """Child process: E12's frozen GBDT ensembles (hash-checked) on the rows in io/rows.parquet."""
+    man12 = json.loads((OUT / "e12_models.json").read_text())
+    df = pl.read_parquet(Path(io) / "rows.parquet")
+    np.savez(Path(io) / "gbdt.npz", **{m: e12._ensemble(m, df, man12["features"][m], man12) for m in ("B1", "B2n")})
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["hash", "score"])
+    ap.add_argument("cmd", choices=["hash", "score", "gbdt"])
     ap.add_argument("--dry-run", nargs="+", default=None, help="training days for a pipeline check (prints only)")
+    ap.add_argument("--io", help="gbdt: working directory (internal)")
     a = ap.parse_args()
-    hash_models() if a.cmd == "hash" else score(a.dry_run)
+    {"hash": hash_models, "score": lambda: score(a.dry_run), "gbdt": lambda: gbdt(a.io)}[a.cmd]()
