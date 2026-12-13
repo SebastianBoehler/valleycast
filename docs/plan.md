@@ -27,6 +27,16 @@ existing C++ market-making stack. Each stage has a gate. No live orders in this 
   certified days from 2026-12-14; verdict at day 28 (earliest about mid-January 2027)
 - Open: economic utility (markouts / width at fixed coverage), idle-machine latency, HF release
 
+## Next: contribution upgrades (2026-12-13 novelty review)
+From [docs/review/2026-12-13-novelty-synthesis.md](review/2026-12-13-novelty-synthesis.md). Each
+needs a pre-registration before it is scored.
+- E20 attribution audit within learner (removal / masking / conditional permutation /
+  previous-day / state-matched / lead-lag donors; size and power checks) — GBDT first
+- E21 TLOB, MLPLOB, UQ-LOB-style head, Kronos zero-shot under the protocol
+- E22 signed hurdle head on the hybrid; trade-event encoder; matched channels for GBDT/MLP
+- E23 Binance public archives: second-venue replication and cross-venue delay panel
+- E24 online training shadow arms (E12/E19 stay frozen)
+
 ## E1 — certify the study clock
 - Mask resets/gaps and any >1 s stall from context start to label resolution (currently 2 s)
 - Shared scoring origins: one per 5 s block, 100 ms phase cycling; update-anchored features

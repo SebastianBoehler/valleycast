@@ -76,8 +76,26 @@ helps BTC and hurts the large-tick pairs. Bieganowski and Ślepaczuk [bieganowsk
 find stable GBDT feature effects across crypto assets at 1 s. What we add is the size of the depth
 increment *under a negative control*. To our knowledge, a time-shifted copy of a feature family
 has not been used as a placebo in LOB forecasting. The nearest design we found is a time-shifted
-placebo for text features in electricity-price forecasting (Ning & Zhu, arXiv:2610.32379). The
-idea is the negative-control exposure of epidemiology [lipsitch2010negative].
+placebo for text features in electricity-price forecasting [ning2026llm]. Jeon [jeon2026orderflow]
+refits after shuffling trade flow within month, symbol and liquidity state on Binance futures, and
+Ding and Zhai [ding2026wallet] compare wallet features with activity-matched cohorts on
+Hyperliquid; both are refit-against-a-null designs close to ours. The idea is the
+negative-control exposure of epidemiology [lipsitch2010negative].
+
+**Attribution by removal, permutation and placebo.** None of our attribution tools is new.
+Leave-one-covariate-out refits [lei2018loco] and remove-and-retrain [hooker2019roar] measure
+importance by removal; Covert et al. [covert2021removing] show that zeroing, surrogate masking
+and retraining are different removal operators that can rank features differently. Hooker,
+Mentch and Zhou [hooker2021unrestricted] show that permute-and-predict extrapolates and that
+refitting with a permuted copy ("permute-and-relearn") avoids it; our placebo is that design with
+a whole-day time shift as the permutation. Model-X knockoffs [candes2018panning], their time-series
+version [chi2021tski] and conditional importance [blesch2023conditional] build nulls that keep the
+dependence on the other inputs, which a time shift does not guarantee. Harris's shift test
+[harris2020shift] uses time shifts as a null for dependence between series. Our placebo therefore
+tests a *marginal* null: it measures the value of correct within-day timing of a family, given
+the other inputs and a donor day that shares slow regime state with the target day. It is not a
+measure of total information. What we add is a measured comparison of removal, in-model masking
+and the placebo for the same feature family, within the same learners, on LOB forecasts.
 
 **Distributional forecasts at seconds.** UQ-LOB [manoharan2026uqlob] gives uncertainty-aware
 5–15 s crypto LOB forecasts from already-resolved windows, the closest target to ours. We score
@@ -99,7 +117,9 @@ Rahimikia et al. [rahimikia2025revisiting] report small or no gains on equity re
 models exist for K-lines (Kronos [shi2025kronos]), trades (TradeFM [kawawa2026tradefm]), orders
 (MarS [li2024mars]) and LOB messages (LOBERT [linna2025lobert]; LOBench [zhong2025lobench]).
 Shabashev [shabashev2026finetuning] reports that a fine-tuned Level-3 order-flow model beats GBDT
-at sub-second crypto horizons. Bybit's conflated feed does not identify individual orders, so we
+at sub-second crypto horizons, but not clearly at 5 s. Event-level models such as MBOFormer
+[schaurecker2026mboformer] and diffusion forecasters such as LOBGrad [chen2026lobgrad] are recent
+alternatives to snapshot models. Bybit's conflated feed does not identify individual orders, so we
 test adaptation on the observed features instead (E16).
 
 **Methods we build on.** Order-flow imbalance [cont2014price]; the micro-price
@@ -330,7 +350,9 @@ arms are 10-seed ensembles (which favours GBDT).
 - **Masking inside one model understates depth.** A GBDT trained on stacked copies with real,
   missing and placebo depth credits depth with only +0.014–0.017 % when the input is switched at
   test time, against +0.22 % from refitting. Removal overstates and in-model masking
-  understates; the refit with a placebo arm is the measurement.
+  understates. The refit against a placebo arm is the control we rely on. It measures the
+  value of correct timing given the donor day, not total information, and the three numbers
+  come from different learners, so they should not be chained into a single ratio.
 
 ### 4.5 Across symbols and tick sizes (E10; split R; one seed)
 | Pair | Relative tick | B1 vs B0v | B2n vs B1 | B2n vs placebo | Pooled B1 vs own | Leave-one-out / own |
