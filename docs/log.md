@@ -1066,3 +1066,10 @@ baselines are E08 seeds 0–2 (B2n vs B1 +0.223 % on this basis).
   against +0.22 % from refitting with and without depth, and the shared model is 0.24 % worse
   than B2n. With DeepLOB, removal overstated depth tenfold; here masking inside one model
   understates it about fifteenfold. Only the refit with a placebo arm measures the information.
+
+## 2026-12-13 · E19 frozen models committed (before any forward day exists)
+20 models (hyb_full, hyb_L1, hyb_plac, mlp_B1 × seeds 0–4) fitted on Ferranti H100s (job 540834,
+CUDA checked per task) on 2026-11-13 … 12-10; validation pinball 0.3548–0.3558 (z). SHA-256
+manifest `results/e19_models.json` committed here; `e19_forward.py score` refuses changed files.
+Dry run on training days 12-08 … 12-10 (pipeline check only): pinball GBDT B1 0.8052, B2n 0.8050,
+hyb_full 0.8040, hyb_L1 0.8038, hyb_plac 0.8039, mlp_B1 0.8047.
