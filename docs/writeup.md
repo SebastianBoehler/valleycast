@@ -33,12 +33,13 @@ control was added (Section 5.1). The findings that survive:
 3. **Removal ablations can overstate depth tenfold.** Zeroing DeepLOB's depth channels costs
    3.1 %; the placebo, which keeps the input distribution, says depth is worth 0.27 %. Removal
    measures architecture damage as well as information.
-4. **Raw book history beats hand features, and published deep models do not.** A hybrid of the
-   top-of-book features and a causal transformer over the last 10 s of the raw book beats the
-   GBDT with depth by +0.43 % (23/23 days); most of that gain comes from touch history, not depth.
-   In a pre-registered replication on the crash period the hybrid again beats GBDT on every day
-   (+0.21 %, 12/12) and touch history again carries the gain, while depth inside the hybrid adds
-   nothing. DeepLOB, the published baseline, is behind GBDT on top-of-book features in both
+4. **The raw book beats hand features, and published deep models do not.** A hybrid of the
+   top-of-book features and a causal transformer over the last 10 s of the raw 100 ms book grid
+   beats the GBDT with depth by +0.43 % (23/23 days). Most of that gain is neither depth nor
+   history: a window of one 100 ms frame keeps 90 % of the touch-only gain, and removing the
+   100 ms trade channels loses 60 % of it. In a pre-registered replication on the crash period
+   the hybrid again beats GBDT on every day (+0.21 %, 12/12) and the raw touch input again
+   carries the gain, while depth inside the hybrid adds nothing. DeepLOB, the published baseline, is behind GBDT on top-of-book features in both
    periods (−0.22 %, −0.82 %).
 5. **The perpetual's lead over spot** is confined to ≲ 100 ms, does not replicate in the crash
    period, and appears longer against a weaker own-market baseline.
@@ -260,10 +261,26 @@ arms are 10-seed ensembles (which favours GBDT).
 - **The published deep baseline does not beat GBDT.** DeepLOB is 0.22 % [−0.33, −0.11] behind
   GBDT B1 and 0.45 % behind B2n, in line with LOBCAST [prata2024lobcast] and with Wang
   [wang2025exploring] on the same pair.
-- **Raw history of the touch is the largest gain after B1 itself.** The hybrid with depth zeroed
-  beats the MLP on B1 by +0.517 % [+0.482, +0.552], 23/23. Adding depth channels gives a further
-  +0.245 % (vs zeroed) and +0.333 % (vs placebo). The hybrid beats GBDT B2n by +0.428 %
+- **The raw touch is the largest gain after B1 itself.** The hybrid with depth zeroed beats the
+  MLP on B1 by +0.517 % [+0.482, +0.552], 23/23. Adding depth channels gives a further +0.245 %
+  (vs zeroed) and +0.333 % (vs placebo). The hybrid beats GBDT B2n by +0.428 %
   [+0.353, +0.501], 23/23, and DeepLOB by +0.88 %, 23/23.
+- **It is the state at t, not the history (E17-C, registered settings).** The touch-only hybrid's
+  gain over the MLP by window length and other settings (3 seeds each):
+
+| Setting | Touch-only hybrid vs MLP on B1 | Depth gain (full vs touch-only, R3) |
+|---|---|---|
+| 1 frame (100 ms) | +0.466 % (23/23) | +0.223 % (23/23) |
+| 20 frames (2 s) | +0.547 % (23/23) | +0.190 % (22/23) |
+| 100 frames (10 s, default) | +0.517 % (23/23) | +0.245 % (18/23) |
+| 300 frames (30 s) | +0.638 % (23/23) | +0.207 % (20/23) |
+| width 32 / 128 | +0.596 % / +0.458 % | +0.131 % / +0.286 % |
+| trade channels zeroed | +0.203 % (21/23) | +0.116 % (21/23) |
+
+  The last 100 ms frame of the raw book and trades carries 90 % of the gain; 30 s of history adds
+  about 0.12 %. The 100 ms trade flow (signed volume and count) matters most: without it the gain
+  falls by 60 %, although B1 already has trade flow at 1, 5 and 30 s. The depth gain holds under
+  every setting (R3, Holm over all 16 registered E17 tests: every one passes).
 - **The baselines' ranking depends on the regime (E15 main).** In the crash period the
   train-fitted shape of B0v is too wide (80 % coverage 0.82) and the Gaussian random walk beats it
   by 1.25 %, the reverse of split R. The linear baselines fall to the random walk's level, while
@@ -282,7 +299,7 @@ arms are 10-seed ensembles (which favours GBDT).
 | | Contrast | Split R | Crash period | Verdict |
 |---|---|---|---|---|
 | M2 | hybrid vs GBDT B2n | +0.428 % (23/23) | +0.214 % [+0.125, +0.339] (12/12) | holds (Holm) |
-| M3 | hybrid with depth zeroed vs MLP on B1 | +0.517 % (23/23) | +0.116 % [+0.020, +0.295] (9/12) | holds (Holm) |
+| M3 | hybrid with depth zeroed vs MLP on B1 (raw touch) | +0.517 % (23/23) | +0.116 % [+0.020, +0.295] (9/12) | holds (Holm) |
 | M1 | hybrid: depth vs placebo | +0.333 % (19/23) | +0.106 % [−0.013, +0.208] (10/12) | fails |
 | M4 | hybrid: depth vs zeroed | +0.245 % (18/23) | +0.010 % [−0.024, +0.052] (7/12) | fails |
 
@@ -291,7 +308,7 @@ arms are 10-seed ensembles (which favours GBDT).
   period. DeepLOB is 0.82 % behind GBDT B1 on every crash day.
 - **Status.** Exploratory on split R, registered-replicated on the crash period (which earlier
   experiments had seen, so not fully out of sample). The hybrid's window length, width and trade
-  channels are being ablated (E17-C, *running*).
+  channels are ablated in E17-C (above).
 
 ### 4.4 The same depth question in every family
 | Family | Depth vs previous-day placebo | Days | Placebo vs no depth |
@@ -409,7 +426,7 @@ The registration was pushed before the first forward day (2026-12-14) existed.
 - **Reading:** the R split (calm) says yes, the main split (crash) says no. This is the test
   that decides between "depth helps in calm markets" and "depth helped in one period".
 - **E19, the hybrid,** on the same days (registered 2026-12-13, models hashed before the first
-  forward day): H1, the hybrid beats E12's GBDT with depth; H2, raw touch history beats the MLP
+  forward day): H1, the hybrid beats E12's GBDT with depth; H2, the raw touch input beats the MLP
   on B1; H3, depth beats its placebo inside the hybrid. 5 seeds per arm, Holm over H1–H3.
 - **A scoring bug caught in time.** E12's first scorer compared the GBDT's z-deciles with
   outcomes in bp. A dry run on training days, run while building E19, exposed it before any
@@ -457,8 +474,9 @@ into.
   chance that the price moves at all) and about 58 % directional, carried by asymmetric deciles
   around the zero atom. A baseline must be recalibrated as carefully as the model, or the
   reported skill is inflated by about a third.
-- **Shows, in two periods:** ten seconds of raw top-of-book history, fed to a small causal
-  transformer, is worth more than depth and more than a published deep LOB model. The second
+- **Shows, in two periods:** the raw top-of-book state and last 100 ms of trades at the origin,
+  fed to a small network beside the hand features, is worth more than depth and more than a
+  published deep LOB model. History beyond the last frame adds little. The second
   period was registered before fitting but had been seen by earlier experiments; a forward test
   of the hybrid is the next confirmatory step.
 - **Does not show:**

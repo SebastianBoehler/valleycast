@@ -1073,3 +1073,29 @@ CUDA checked per task) on 2026-11-13 … 12-10; validation pinball 0.3548–0.35
 manifest `results/e19_models.json` committed here; `e19_forward.py score` refuses changed files.
 Dry run on training days 12-08 … 12-10 (pipeline check only): pinball GBDT B1 0.8052, B2n 0.8050,
 hyb_full 0.8040, hyb_L1 0.8038, hyb_plac 0.8039, mlp_B1 0.8047.
+
+## 2026-12-13 · E17 C — hybrid settings, and Holm over all registered E17 tests (split R; prereg `2026-12-13-ablations.md`)
+`experiments/e17_ablations.py score` → `results/e17_ablations.json` (now also scores the hybrid
+arms of `e14_seq.py`, 3 seeds each: seeds 0 and the T300 cells on Ferranti, seed 2 and seed 1's
+other ten arms on the M4 Max). The Holm step over R1–R3 that the prereg asks for was not in the
+first scorer; it is added here before reading R3, on one-sided day-bootstrap p-values (seed 0).
+
+| Setting | R3: full vs depth zeroed | full vs default full | touch-only vs default | **touch-only vs mlp_B1** |
+|---|---|---|---|---|
+| default (T 100, d 64) | +0.245 % [+0.171, +0.308] 18/23 | — | — | +0.517 % |
+| T 1 (last frame only) | +0.223 % [+0.193, +0.253] 23/23 | −0.073 % | −0.051 % | **+0.466 %** 23/23 |
+| T 20 | +0.190 % [+0.151, +0.229] 22/23 | −0.025 % | +0.030 % | +0.547 % |
+| T 300 | +0.207 % [+0.148, +0.267] 20/23 | +0.084 % | +0.122 % | +0.638 % |
+| d 32 | +0.131 % [+0.102, +0.160] 21/23 | −0.035 % | +0.079 % | +0.596 % |
+| d 128 | +0.286 % [+0.234, +0.338] 23/23 | −0.018 % | −0.059 % | +0.458 % |
+| no trade channels | +0.116 % [+0.087, +0.147] 21/23 | −0.445 % | −0.316 % | +0.203 % |
+
+- **R3 holds** under all six settings. **All 16 registered E17 tests** (R1 × 6 GBDT settings,
+  R2 × 4 horizons, R3 × 6 hybrid settings) pass the rule and survive Holm (every p < 0.0003).
+- **Correction to the E14 reading.** The hybrid's touch gain was described as "10 s of
+  top-of-book history". A one-frame window (the 100 ms grid row at t: raw level offsets and sizes
+  plus the last 100 ms of mid return, signed volume, trade count and book age) keeps +0.466 % of
+  the +0.517 %, i.e. 90 %. History adds little at 10 s and about +0.12 % at 30 s. Zeroing the two
+  100 ms trade channels removes 60 % of the gain, although B1 already has trade flow at 1, 5 and
+  30 s. The gain is resolution of the current state, not sequence modelling. Write-up, README
+  and ledger corrected; E19's H2 is unchanged (it tests hyb_L1 vs mlp_B1, whatever the source).

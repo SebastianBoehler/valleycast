@@ -76,14 +76,14 @@ Split R is Sep–Oct 2026 (calm, 23 test days); the main split is Nov–Dec 2026
 | Is that skill stale-quote catch-up? | No. 82 % survives when the first 250 ms after the origin are cut from the target (E08). |
 | Does deeper depth help beyond top of book? | A little, in calm markets. +0.24 % [+0.21, +0.27] with 10 seeds, 23/23 days, and the same margin over a previous-day placebo, which itself adds nothing. It holds against placebos lagged 5 min to 24 h, under a causal mask, under all 7 LightGBM settings tried and at every horizon from 1 to 30 s, largest near 5 s (E11, E17). In the crash period: +0.00 % (E04, E08). |
 | Is that one model's quirk? | No. Depth vs placebo is +0.18 % to +0.33 % in GBDT, MLP, a raw-book transformer and DeepLOB. Zeroing DeepLOB's depth channels instead costs 3.1 %: removal ablations overstate depth tenfold (E14). |
-| What beats hand features? | Ten seconds of raw book history: an MLP on B1 plus a causal transformer beats GBDT with depth by +0.43 % (23/23 days); most of the gain is touch history. It replicates in the registered crash-period test (+0.21 %, 12/12 days), where depth adds nothing. DeepLOB is behind GBDT B1 in both periods; linear quantile regression recovers 42–58 % of B1's skill (E14, E15). |
+| What beats hand features? | The raw 100 ms book grid: an MLP on B1 plus a causal transformer over it beats GBDT with depth by +0.43 % (23/23 days). Most of the gain is the last 100 ms frame of the touch and trades, not depth or history (E17-C). It replicates in the registered crash-period test (+0.21 %, 12/12 days), where depth adds nothing. DeepLOB is behind GBDT B1 in both periods; linear quantile regression recovers 42–58 % of B1's skill (E14, E15). |
 | Is that BTC-specific? | No. It replicates with placebo control on ETH, SOL and DOGE, and reverses on ADA (4.4 bp tick) (E10). |
 | Does one model work across symbols? | Not without help. Pooling hurts the large-tick pairs. Leave-one-symbol-out models keep 43–98 % of own-symbol skill, falling with tick size (E10). |
 | Does the BTC perpetual lead spot? | Only within ≲ 100 ms, which exchange timestamps cannot separate from publication timing. At ≥ 250 ms it adds nothing beyond a strong spot model, and the 0 ms effect does not replicate in the crash (E07, E09). |
 | Do time-series foundation models help? | Zero-shot on prices they lose to the random walk. On returns with order-book covariates the best (Chronos-3-base) beats it by +3.2 %, still 3.1 % behind B1 on every test day. LoRA, full fine-tuning, 1 s inputs and known-future covariates do not close the gap (E01, E03, E16). |
 | Is it fast enough? | C++ book → B2n features → GBDT: p50 40 µs, p99 203 µs; bit-exact with Python (E05). |
 
-**Pending:** the hybrid's own-setting ablations (E17-C); and two **forward tests** on the first 28
+**Pending:** two **forward tests** on the first 28
 certified days from 2026-12-14, both registered before those days existed: depth in GBDT (E12,
 models hashed and committed) and the raw-book hybrid (E19, models hashed before scoring). The soundness ledger is [docs/claims.md](docs/claims.md).
 

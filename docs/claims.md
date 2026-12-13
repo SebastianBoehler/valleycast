@@ -36,12 +36,14 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 ## C3. The raw-book sequence hybrid beats every hand-feature model
 - Evidence: E14 hyb_full vs GBDT B2n +0.43 % 23/23 (3 seeds).
 - Controls: depth placebo inside the model; touch-only arm; truncation test of the grid.
-- Own-settings ablations: window T 1/20/100/300, width d 32/64/128, trade channels
-  (E17-C R3, *running*); pretraining (masked −0.11 %, causal ≈ 0).
+- Own-settings ablations (E17-C, registered): depth gain holds under window T 1/20/300, width
+  32/128 and without trade channels (R3, 6/6, Holm). The touch gain is the state at t: one
+  100 ms frame keeps 90 % of it (+0.47 % vs MLP), 30 s of history adds ~0.12 %, the 100 ms trade
+  channels carry 60 %. Pretraining: masked −0.11 %, causal ≈ 0.
 - Across families: MLP on the same features (−0.10 % vs GBDT); DeepLOB −0.22 % vs GBDT B1, and the
   hybrid beats DeepLOB by +0.88 % 23/23.
 - Across data: main split (E14 main, registered): M2 hybrid vs GBDT B2n +0.214 % 12/12 and M3
-  touch history +0.116 % 9/12 hold (Holm); M1/M4 (depth inside the hybrid) fail, as for GBDT in
+  raw touch +0.116 % 9/12 hold (Holm); M1/M4 (depth inside the hybrid) fail, as for GBDT in
   that period. Symbols and forward *not yet*.
 - Status: exploratory on R; registered replication on main holds for M2, M3; **forward test E19
   registered** (H1–H3, models hashed 687c7fe, first 28 certified days from 2026-12-14).
