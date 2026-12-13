@@ -408,6 +408,12 @@ The registration was pushed before the first forward day (2026-12-14) existed.
 - **Hypotheses:** F1, B2n beats B1; F2, B2n beats the placebo; F3, B1 beats B0v.
 - **Reading:** the R split (calm) says yes, the main split (crash) says no. This is the test
   that decides between "depth helps in calm markets" and "depth helped in one period".
+- **E19, the hybrid,** on the same days (registered 2026-12-13, models hashed before the first
+  forward day): H1, the hybrid beats E12's GBDT with depth; H2, raw touch history beats the MLP
+  on B1; H3, depth beats its placebo inside the hybrid. 5 seeds per arm, Holm over H1–H3.
+- **A scoring bug caught in time.** E12's first scorer compared the GBDT's z-deciles with
+  outcomes in bp. A dry run on training days, run while building E19, exposed it before any
+  forward day existed; the fix is amendment 2 of the registration.
 
 ### 4.9 Economic utility (E13, descriptive)
 - **Gross edge.** Trading in the direction of the forecast median earns 0.2 bp over 5 s on

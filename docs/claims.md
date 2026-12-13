@@ -43,7 +43,8 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 - Across data: main split (E14 main, registered): M2 hybrid vs GBDT B2n +0.214 % 12/12 and M3
   touch history +0.116 % 9/12 hold (Holm); M1/M4 (depth inside the hybrid) fail, as for GBDT in
   that period. Symbols and forward *not yet*.
-- Status: exploratory on R; registered replication on main holds for M2, M3; needs a forward test.
+- Status: exploratory on R; registered replication on main holds for M2, M3; **forward test E19
+  registered** (H1–H3, models hashed 687c7fe, first 28 certified days from 2026-12-14).
 
 ## C4. Skill structure: ~40 % symmetric (scale/activity), ~60 % directional
 - Evidence: E14 tier 0 on cached forecasts.
