@@ -937,3 +937,48 @@ raw calibration, day bootstrap):
 The depth increment in the two Chronos-3 models (+0.25 %, +0.37 %) is the size GBDT finds
 (+0.24 %), with no training on this data. There is no placebo arm for the zero-shot models; E16
 adds one for the fine-tuned Chronos-2.
+
+## 2026-12-13 · E14 main — registered replication of the raw-book models (crash period; prereg `2026-12-13-e14-main.md`)
+`experiments/e14_seq.py --split main --arms` → `results/e14_seq_main.json` (the registered M1–M4
+block and Holm step were added to `summarize()` before this scoring; they follow the prereg's
+rules exactly). 204 712 test rows, 12 days (Nov 29 – Dec 10); every arm 3 seeds, quantiles
+averaged; GBDT comparators 3 seeds on the same rows. Ferranti H100s; the MLP arms and the first
+attempts at hyb_full s2, dlob_full s2 ran on node mlcbm002, whose CUDA failed to initialise, so
+they ran on CPU. The MLP arms finished there (device does not change the model definition); the
+two slow ones were cancelled and rerun on mlcbm011.
+
+| Arm | Pinball | vs B0v | vs GBDT B1 |
+|---|---|---|---|
+| **hyb_full** | **1.00024** | +2.98 % | +0.215 % [+0.107, +0.372] 11/12 |
+| hyb_L1 (depth zeroed) | 1.00035 | +2.97 % | +0.205 % |
+| hyb_plac (previous-day depth) | 1.00131 | +2.87 % | +0.109 % |
+| mlp_B1 | 1.00151 | +2.85 % | +0.089 % |
+| gbdt_B2n | 1.00239 | +2.77 % | +0.001 % |
+| gbdt_B1 | 1.00240 | +2.77 % | — |
+| mlp_B2n | 1.00299 | +2.71 % | −0.059 % |
+| dlob_full | 1.01060 | +1.97 % | −0.819 % [−1.103, −0.578] 0/12 |
+| dlob_plac | 1.01289 | +1.75 % | −1.047 % |
+| B0v | 1.03091 | — | −2.85 % |
+| dlob_touch | 1.03187 | −0.09 % | −2.94 % |
+
+**Registered verdicts** (pass = 95 % lower bound > 0 and better on ≥ 8/12 days; Holm over M1–M4):
+
+| | Contrast | Skill | 95 % | Days | p (one-sided) | Pass | Holm |
+|---|---|---|---|---|---|---|---|
+| M1 | hyb_full vs hyb_plac (depth vs placebo) | +0.106 % | [−0.013, +0.208] | 10/12 | 0.045 | ✗ | ✗ |
+| **M2** | **hyb_full vs gbdt_B2n** | **+0.214 %** | [+0.125, +0.339] | 12/12 | < 0.001 | ✓ | ✓ |
+| **M3** | **hyb_L1 vs mlp_B1 (touch history)** | **+0.116 %** | [+0.020, +0.295] | 9/12 | 0.007 | ✓ | ✓ |
+| M4 | hyb_full vs hyb_L1 (depth vs zeroed) | +0.010 % | [−0.024, +0.052] | 7/12 | 0.302 | ✗ | ✗ |
+
+- **What replicates:** the raw-book hybrid is the best model in the crash period too, beating GBDT
+  with depth on every day (M2), and the gain comes from raw top-of-book history (M3). Both effects
+  are about half their split-R size (+0.43 % → +0.21 %; +0.52 % → +0.12 %), in a period where
+  every model's skill over B0v is less than half as large (B1 +6.3 % → +2.8 %).
+- **What does not:** depth inside the hybrid (M1, M4). This matches GBDT (B2n vs B1 +0.001 %) and
+  E04 main: in the crash period depth adds nothing in any well-performing model. M1's point
+  estimate is positive only because the placebo *hurts* (hyb_plac vs hyb_L1 −0.096 %, 1/12 days).
+- **DeepLOB** is 0.82 % behind GBDT B1 on every day. Its depth-vs-placebo contrast is positive
+  (+0.226 % [+0.083, +0.346], 10/12), but within a model that is far behind; zeroing its depth
+  channels again costs far more (2.06 %) than the placebo contrast, as on split R.
+- Reading: the raw-book sequence result (C3) now holds in two periods, the second one registered
+  before fitting. The depth result (C2) remains calm-market only; E12 is the test that decides it.

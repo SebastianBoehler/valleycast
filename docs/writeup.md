@@ -33,11 +33,13 @@ control was added (Section 5.1). The findings that survive:
 3. **Removal ablations can overstate depth tenfold.** Zeroing DeepLOB's depth channels costs
    3.1 %; the placebo, which keeps the input distribution, says depth is worth 0.27 %. Removal
    measures architecture damage as well as information.
-4. **Raw book history beats hand features, and published deep models do not** (exploratory). A
-   hybrid of the top-of-book features and a causal transformer over the last 10 s of the raw book
-   beats the GBDT with depth by +0.43 % (23/23 days); most of that gain comes from touch history,
-   not depth. DeepLOB, the published baseline, is 0.22 % *worse* than GBDT on top-of-book
-   features. Its replication on the crash period is pre-registered and running.
+4. **Raw book history beats hand features, and published deep models do not.** A hybrid of the
+   top-of-book features and a causal transformer over the last 10 s of the raw book beats the
+   GBDT with depth by +0.43 % (23/23 days); most of that gain comes from touch history, not depth.
+   In a pre-registered replication on the crash period the hybrid again beats GBDT on every day
+   (+0.21 %, 12/12) and touch history again carries the gain, while depth inside the hybrid adds
+   nothing. DeepLOB, the published baseline, is behind GBDT on top-of-book features in both
+   periods (−0.22 %, −0.82 %).
 5. **The perpetual's lead over spot** is confined to ≲ 100 ms, does not replicate in the crash
    period, and appears longer against a weaker own-market baseline.
 6. **Time-series foundation models** recover at most half of the top-of-book model's skill over
@@ -270,9 +272,22 @@ arms are 10-seed ensembles (which favours GBDT).
   next-step pretraining is neutral.
 - **Clock control.** Adding time of day changes almost nothing (+0.03 to +0.05 %); with the clock
   given, depth still adds +0.24 % and the placebo is neutral.
-- **Status.** All of this is exploratory on split R. The replication on the crash period is
-  pre-registered (M1–M4, `docs/prereg/2026-12-13-e14-main.md`) and *running*; the hybrid's
-  window length, width and trade channels are being ablated (E17-C, *running*).
+- **Crash-period replication (registered, M1–M4).** Written and committed before any neural fit
+  on the main split; 3 seeds per arm, 12 test days.
+
+| | Contrast | Split R | Crash period | Verdict |
+|---|---|---|---|---|
+| M2 | hybrid vs GBDT B2n | +0.428 % (23/23) | +0.214 % [+0.125, +0.339] (12/12) | holds (Holm) |
+| M3 | hybrid with depth zeroed vs MLP on B1 | +0.517 % (23/23) | +0.116 % [+0.020, +0.295] (9/12) | holds (Holm) |
+| M1 | hybrid: depth vs placebo | +0.333 % (19/23) | +0.106 % [−0.013, +0.208] (10/12) | fails |
+| M4 | hybrid: depth vs zeroed | +0.245 % (18/23) | +0.010 % [−0.024, +0.052] (7/12) | fails |
+
+  The raw-book result replicates at about half its size, in a period where every model's skill
+  over B0v is less than half as large. Depth does not, matching GBDT (+0.001 %) in the same
+  period. DeepLOB is 0.82 % behind GBDT B1 on every crash day.
+- **Status.** Exploratory on split R, registered-replicated on the crash period (which earlier
+  experiments had seen, so not fully out of sample). The hybrid's window length, width and trade
+  channels are being ablated (E17-C, *running*).
 
 ### 4.4 The same depth question in every family
 | Family | Depth vs previous-day placebo | Days | Placebo vs no depth |
@@ -410,9 +425,10 @@ into.
   chance that the price moves at all) and about 58 % directional, carried by asymmetric deciles
   around the zero atom. A baseline must be recalibrated as carefully as the model, or the
   reported skill is inflated by about a third.
-- **Suggests (exploratory):** ten seconds of raw top-of-book history, fed to a small causal
-  transformer, is worth more than depth and more than a published deep LOB model. This needs the
-  pre-registered crash-period and forward replications before it is a claim.
+- **Shows, in two periods:** ten seconds of raw top-of-book history, fed to a small causal
+  transformer, is worth more than depth and more than a published deep LOB model. The second
+  period was registered before fitting but had been seen by earlier experiments; a forward test
+  of the hybrid is the next confirmatory step.
 - **Does not show:**
   - economic value beyond gross markouts (E13): no fills, fees or queue positions are modelled;
   - that depth helps in every regime: it does not in the crash period, and the forward test (E12)

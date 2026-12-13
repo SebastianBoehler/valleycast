@@ -451,9 +451,27 @@ def summarize(R: dict) -> None:
                     "T_steps": T, "rows_test": te.height},
            "pinball": {k: float(v.mean()) for k, v in L.items()},
            "pairs": {f"{a} vs {b}": e08.day_boot(L[a], L[b]) for a, b in pairs if a in L and b in L}}
+    if SPLIT == "main":  # prereg docs/prereg/2026-12-13-e14-main.md: M1-M4, pass = lower bound > 0 and >= 60 % days; Holm
+        reg = {"M1 hyb_full vs hyb_plac": ("hyb_full", "hyb_plac"), "M2 hyb_full vs gbdt_B2n": ("hyb_full", "gbdt_B2n"),
+               "M3 hyb_L1 vs mlp_B1": ("hyb_L1", "mlp_B1"), "M4 hyb_full vs hyb_L1": ("hyb_full", "hyb_L1")}
+        idx = np.random.default_rng(0).integers(0, len(order), (4000, len(order)))
+        tests = {}
+        for n, (a, b) in reg.items():
+            r = e08.day_boot(L[a], L[b])
+            r["p_one_sided"] = float(np.mean(1 - L[a][idx].mean(1) / L[b][idx].mean(1) <= 0))
+            r["pass"] = e08.ok(r)
+            tests[n] = r
+        ranked = sorted(tests, key=lambda n: tests[n]["p_one_sided"])
+        for i, n in enumerate(ranked):
+            tests[n]["holm_reject"] = bool(all(tests[x]["holm_reject"] for x in ranked[:i])
+                                           and tests[n]["p_one_sided"] <= 0.05 / (len(ranked) - i))
+        res["registered"] = tests
     (OUT / ("e14_seq.json" if SPLIT == "r" else f"e14_seq_{SPLIT}.json")).write_text(json.dumps(res, indent=1) + "\n")
     for k, r in res["pairs"].items():
         print(f"{k}: {100 * r['skill']:+.3f}% [{100 * r['ci95'][0]:+.3f}, {100 * r['ci95'][1]:+.3f}] {r['days_better']}/{r['days']}")
+    for k, r in res.get("registered", {}).items():
+        print(f"REG {k}: {100 * r['skill']:+.3f}% [{100 * r['ci95'][0]:+.3f}, {100 * r['ci95'][1]:+.3f}] "
+              f"{r['days_better']}/{r['days']} p={r['p_one_sided']:.4f} pass={r['pass']} holm={r['holm_reject']}")
 
 
 if __name__ == "__main__":

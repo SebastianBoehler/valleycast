@@ -40,9 +40,10 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
   (E17-C R3, *running*); pretraining (masked −0.11 %, causal ≈ 0).
 - Across families: MLP on the same features (−0.10 % vs GBDT); DeepLOB −0.22 % vs GBDT B1, and the
   hybrid beats DeepLOB by +0.88 % 23/23.
-- Across data: main split (E14 main, pre-registered M1–M4, *running*); symbols and forward
-  *not yet*.
-- Status: exploratory on R; registered replication on main *running*; needs a forward test.
+- Across data: main split (E14 main, registered): M2 hybrid vs GBDT B2n +0.214 % 12/12 and M3
+  touch history +0.116 % 9/12 hold (Holm); M1/M4 (depth inside the hybrid) fail, as for GBDT in
+  that period. Symbols and forward *not yet*.
+- Status: exploratory on R; registered replication on main holds for M2, M3; needs a forward test.
 
 ## C4. Skill structure: ~40 % symmetric (scale/activity), ~60 % directional
 - Evidence: E14 tier 0 on cached forecasts.
