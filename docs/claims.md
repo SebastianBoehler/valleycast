@@ -66,10 +66,12 @@ not used for any decision before; **registered-exploratory** = pre-registered bu
 part of the gap
 - Evidence: E03 (pre-registered; all 16 cells, 8 beat B0v, 0 beat B1), audit sensitivity (snap +0.3 … +1.8 pp).
 - Controls: equal-information post-processing, matched context, 1 s contexts, known-future
-  covariates, LoRA fine-tuning with a depth placebo (E16, registered, *running*).
+  covariates, LoRA and full fine-tuning with a depth placebo (E16, registered: G2–G4 pass, G5–G6
+  fail; best +3.5 % vs B0v; none within 2.6 % of B1). LoRA's depth-vs-placebo pass is a placebo
+  artefact (depth vs no depth +0.015 %).
 - Across families: Chronos-2, Chronos-3 small/base, TimesFM-2.5, TiRex; linear and GBDT
   comparators on the same origins.
-- Status: registered; E16 registered-exploratory.
+- Status: registered (E03, E16).
 
 ## C8. Statistical, not economic, value
 - Evidence: E13 gross markouts below one fee leg.

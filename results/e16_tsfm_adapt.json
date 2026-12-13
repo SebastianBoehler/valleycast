@@ -1,0 +1,1858 @@
+{
+ "meta": {
+  "experiment": "e16_tsfm_adapt",
+  "prereg": "docs/prereg/2026-12-13-tsfm-adapt.md",
+  "stamp": "20261213T031919Z",
+  "origins": {
+   "cal": 10025,
+   "test": 45934
+  },
+  "c_grid": [
+   0.0,
+   0.02,
+   0.05,
+   0.1,
+   0.2,
+   0.3,
+   0.5
+  ]
+ },
+ "pinball_raw_day_weighted": {
+  "B0v": 0.272204038526674,
+  "B1": 0.25552307759912213,
+  "B2n": 0.25520705541693683,
+  "chronos2_cov-b1": 0.2707392431451708,
+  "chronos2_cov-b2n": 0.2705044329830637,
+  "chronos2_level": 0.2796015028027012,
+  "chronos2_ret5": 0.26917807434012836,
+  "chronos3_base_cov-b1": 0.26406176558059946,
+  "chronos3_base_cov-b2n": 0.2633937484308001,
+  "chronos3_base_level": 0.2817865369608272,
+  "chronos3_base_ret5": 0.266179410491834,
+  "chronos3_small_cov-b1": 0.2662182658626224,
+  "chronos3_small_cov-b2n": 0.2652452306842942,
+  "chronos3_small_level": 0.278230725750318,
+  "chronos3_small_ret5": 0.2666739169138152,
+  "timesfm25_level": 0.2738483485525209,
+  "timesfm25_ret5": 0.273309245604271,
+  "tirex_level": 0.2748375177759238,
+  "tirex_ret5": 0.2720029180905047,
+  "e16:chronos2_fcov-b1": 0.2792944333822884,
+  "e16:chronos2_fcov-b2n": 0.2779492518531013,
+  "e16:chronos2_ret5c128": 0.27118119702147553,
+  "e16:chronos3_base_cov1-b2n": 0.26270658097594923,
+  "e16:chronos3_base_fcov-b1": 0.2764521434709645,
+  "e16:chronos3_base_fcov-b2n": 0.2753388085779781,
+  "e16:chronos3_base_ret1": 0.26686954322668494,
+  "e16:chronos3_base_ret5c128": 0.26771063263615036,
+  "e16:chronos3_small_ret1": 0.26571949386490884,
+  "e16:chronos3_small_ret5c128": 0.269031241559743,
+  "e16:timesfm25_ret5c128": 0.27520815367088447,
+  "e16:tirex_ret5c128": 0.2757184137936997,
+  "ft-full_cov-b2n": 0.26820516736623434,
+  "ft-lora_cov-b1": 0.27012919740465424,
+  "ft-lora_cov-b2n-p": 0.27059032094278146,
+  "ft-lora_cov-b2n": 0.27008827944362623
+ },
+ "pinball_snap_day_weighted": {
+  "B0v": 0.272204038526674,
+  "B1": 0.25531468808532304,
+  "B2n": 0.2549783729891558,
+  "chronos2_cov-b1": 0.26810517098852604,
+  "chronos2_cov-b2n": 0.2678568798141686,
+  "chronos2_level": 0.2744601260707334,
+  "chronos2_ret5": 0.26707659535957123,
+  "chronos3_base_cov-b1": 0.26310053795829086,
+  "chronos3_base_cov-b2n": 0.2624803815754091,
+  "chronos3_base_level": 0.27717152342559404,
+  "chronos3_base_ret5": 0.2656071907379941,
+  "chronos3_small_cov-b1": 0.2650729514961929,
+  "chronos3_small_cov-b2n": 0.2641502425045481,
+  "chronos3_small_level": 0.27329992548094795,
+  "chronos3_small_ret5": 0.265848293393362,
+  "timesfm25_level": 0.2705746331844799,
+  "timesfm25_ret5": 0.2699545946020767,
+  "tirex_level": 0.2727370937712859,
+  "tirex_ret5": 0.2693416656057248,
+  "e16:chronos2_fcov-b1": 0.2761226864222066,
+  "e16:chronos2_fcov-b2n": 0.2747486523416036,
+  "e16:chronos2_ret5c128": 0.2687783730201588,
+  "e16:chronos3_base_cov1-b2n": 0.2621963289724473,
+  "e16:chronos3_base_fcov-b1": 0.275316518091894,
+  "e16:chronos3_base_fcov-b2n": 0.27423031869184067,
+  "e16:chronos3_base_ret1": 0.2664420896036253,
+  "e16:chronos3_base_ret5c128": 0.26691077463621427,
+  "e16:chronos3_small_ret1": 0.26526970001566896,
+  "e16:chronos3_small_ret5c128": 0.26760101088753013,
+  "e16:timesfm25_ret5c128": 0.2705529280802794,
+  "e16:tirex_ret5c128": 0.2719815782355056,
+  "ft-full_cov-b2n": 0.2664364944460857,
+  "ft-lora_cov-b1": 0.2676223017256712,
+  "ft-lora_cov-b2n-p": 0.2680633373788871,
+  "ft-lora_cov-b2n": 0.26752770400937653
+ },
+ "raw_vs_B0v": {
+  "B1": {
+   "skill": 0.06128109273410831,
+   "ci95": [
+    0.058247311913027754,
+    0.06479640126062058
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "B2n": {
+   "skill": 0.062442068096177805,
+   "ci95": [
+    0.059301372804164074,
+    0.06608648615941395
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos2_cov-b1": {
+   "skill": 0.005381240445334945,
+   "ci95": [
+    0.00047397325956867475,
+    0.009981983643031241
+   ],
+   "days_better": 12,
+   "days": 23,
+   "p_one_sided": 0.0155,
+   "pass": false
+  },
+  "chronos2_cov-b2n": {
+   "skill": 0.006243866008783572,
+   "ci95": [
+    0.001210438262459085,
+    0.010983179348963285
+   ],
+   "days_better": 14,
+   "days": 23,
+   "p_one_sided": 0.00525,
+   "pass": true
+  },
+  "chronos2_level": {
+   "skill": -0.027176173858648678,
+   "ci95": [
+    -0.038521456590791356,
+    -0.017900788076916526
+   ],
+   "days_better": 3,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos2_ret5": {
+   "skill": 0.011116529361298033,
+   "ci95": [
+    0.006741235678552074,
+    0.015791683730068812
+   ],
+   "days_better": 22,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos3_base_cov-b1": {
+   "skill": 0.029912388479411467,
+   "ci95": [
+    0.02652906637118444,
+    0.03362455149566201
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos3_base_cov-b2n": {
+   "skill": 0.03236649295712257,
+   "ci95": [
+    0.028978205160856495,
+    0.03623291349304142
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos3_base_level": {
+   "skill": -0.03520336614408537,
+   "ci95": [
+    -0.09508433177962913,
+    -0.006303598431484863
+   ],
+   "days_better": 4,
+   "days": 23,
+   "p_one_sided": 0.99975,
+   "pass": false
+  },
+  "chronos3_base_ret5": {
+   "skill": 0.02213276506641404,
+   "ci95": [
+    0.01914354415273619,
+    0.02535897734237263
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos3_small_cov-b1": {
+   "skill": 0.021990021516396507,
+   "ci95": [
+    0.01838197874892832,
+    0.02555212960796494
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos3_small_cov-b2n": {
+   "skill": 0.02556467523422845,
+   "ci95": [
+    0.022021735032661888,
+    0.02906942586120835
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos3_small_level": {
+   "skill": -0.022140329938761694,
+   "ci95": [
+    -0.049522503786779117,
+    -0.00659094738915717
+   ],
+   "days_better": 3,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_small_ret5": {
+   "skill": 0.02031608951428876,
+   "ci95": [
+    0.016906231239476637,
+    0.023646643743015155
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "timesfm25_level": {
+   "skill": -0.006040726047808809,
+   "ci95": [
+    -0.012424614075671242,
+    -0.0001921436762106944
+   ],
+   "days_better": 5,
+   "days": 23,
+   "p_one_sided": 0.97675,
+   "pass": false
+  },
+  "timesfm25_ret5": {
+   "skill": -0.004060215577913473,
+   "ci95": [
+    -0.010033570425448878,
+    0.0017694597179743283
+   ],
+   "days_better": 6,
+   "days": 23,
+   "p_one_sided": 0.918,
+   "pass": false
+  },
+  "tirex_level": {
+   "skill": -0.009674651645521948,
+   "ci95": [
+    -0.020699813062045786,
+    -0.0018849770128135546
+   ],
+   "days_better": 4,
+   "days": 23,
+   "p_one_sided": 0.995,
+   "pass": false
+  },
+  "tirex_ret5": {
+   "skill": 0.0007388591192765137,
+   "ci95": [
+    -0.00504581239490644,
+    0.006370413667564908
+   ],
+   "days_better": 10,
+   "days": 23,
+   "p_one_sided": 0.42,
+   "pass": false
+  },
+  "e16:chronos2_fcov-b1": {
+   "skill": -0.026048088389840407,
+   "ci95": [
+    -0.03398803293984672,
+    -0.018507479618616096
+   ],
+   "days_better": 2,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos2_fcov-b2n": {
+   "skill": -0.021106275121867135,
+   "ci95": [
+    -0.028693817205186333,
+    -0.014206264671116227
+   ],
+   "days_better": 1,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos2_ret5c128": {
+   "skill": 0.0037576279570821214,
+   "ci95": [
+    -0.0017520608618327937,
+    0.00893232539343905
+   ],
+   "days_better": 13,
+   "days": 23,
+   "p_one_sided": 0.08725,
+   "pass": false
+  },
+  "e16:chronos3_base_cov1-b2n": {
+   "skill": 0.03489095019357735,
+   "ci95": [
+    0.030110498107003423,
+    0.03970196128078299
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "e16:chronos3_base_fcov-b1": {
+   "skill": -0.015606325928460452,
+   "ci95": [
+    -0.021119969630369394,
+    -0.010100093979342306
+   ],
+   "days_better": 4,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_base_fcov-b2n": {
+   "skill": -0.011516251075007089,
+   "ci95": [
+    -0.017763131200670114,
+    -0.005311480076701175
+   ],
+   "days_better": 5,
+   "days": 23,
+   "p_one_sided": 0.99975,
+   "pass": false
+  },
+  "e16:chronos3_base_ret1": {
+   "skill": 0.019597414236991018,
+   "ci95": [
+    0.01553875275002564,
+    0.024112961665365994
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "e16:chronos3_base_ret5c128": {
+   "skill": 0.016507491640625815,
+   "ci95": [
+    0.013211702623021274,
+    0.019820660679443314
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "e16:chronos3_small_ret1": {
+   "skill": 0.023822367577142844,
+   "ci95": [
+    0.01996950094870297,
+    0.027871075743934368
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "e16:chronos3_small_ret5c128": {
+   "skill": 0.011655951117051866,
+   "ci95": [
+    0.0075467271083170225,
+    0.015579012701083361
+   ],
+   "days_better": 21,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "e16:timesfm25_ret5c128": {
+   "skill": -0.011036262211503,
+   "ci95": [
+    -0.017549498189333428,
+    -0.004804993522242471
+   ],
+   "days_better": 4,
+   "days": 23,
+   "p_one_sided": 0.99975,
+   "pass": false
+  },
+  "e16:tirex_ret5c128": {
+   "skill": -0.012910812367250335,
+   "ci95": [
+    -0.019700959690170595,
+    -0.006257292688778819
+   ],
+   "days_better": 4,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "ft-full_cov-b2n": {
+   "skill": 0.014690712092604863,
+   "ci95": [
+    0.010348964410422273,
+    0.01903755891806052
+   ],
+   "days_better": 21,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "ft-lora_cov-b1": {
+   "skill": 0.007622374499842155,
+   "ci95": [
+    0.00297507290627598,
+    0.012060072502071582
+   ],
+   "days_better": 18,
+   "days": 23,
+   "p_one_sided": 0.00075,
+   "pass": true
+  },
+  "ft-lora_cov-b2n-p": {
+   "skill": 0.005928338141590217,
+   "ci95": [
+    0.0017163514746957903,
+    0.010233116673345708
+   ],
+   "days_better": 16,
+   "days": 23,
+   "p_one_sided": 0.00275,
+   "pass": true
+  },
+  "ft-lora_cov-b2n": {
+   "skill": 0.0077726954181117636,
+   "ci95": [
+    0.002913304000127373,
+    0.012370406744460058
+   ],
+   "days_better": 16,
+   "days": 23,
+   "p_one_sided": 0.00075,
+   "pass": true
+  }
+ },
+ "raw_vs_B1": {
+  "B0v": {
+   "skill": -0.0652816218569574,
+   "ci95": [
+    -0.0692858767317445,
+    -0.061849902474933945
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "B2n": {
+   "skill": 0.0012367657166414414,
+   "ci95": [
+    0.0004536110659524695,
+    0.002006111473582592
+   ],
+   "days_better": 17,
+   "days": 23,
+   "p_one_sided": 0.001,
+   "pass": true
+  },
+  "chronos2_cov-b1": {
+   "skill": -0.05954908530774894,
+   "ci95": [
+    -0.06550123214379874,
+    -0.054260371853948705
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos2_cov-b2n": {
+   "skill": -0.05863014614846307,
+   "ci95": [
+    -0.06457052227964374,
+    -0.05331295381131904
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos2_level": {
+   "skill": -0.0942319004209653,
+   "ci95": [
+    -0.10737125241916405,
+    -0.08423142080430365
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos2_ret5": {
+   "skill": -0.05343938742953336,
+   "ci95": [
+    -0.05921503800709466,
+    -0.04843237344152071
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_base_cov-b1": {
+   "skill": -0.03341650414399466,
+   "ci95": [
+    -0.03686878682289437,
+    -0.030227222401341756
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_base_cov-b2n": {
+   "skill": -0.030802191745772145,
+   "ci95": [
+    -0.03431242930201638,
+    -0.027553831551598244
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_base_level": {
+   "skill": -0.10278312083775298,
+   "ci95": [
+    -0.16761692849521986,
+    -0.07122714980548077
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_base_ret5": {
+   "skill": -0.0417039939908288,
+   "ci95": [
+    -0.04520226638989404,
+    -0.03847510136620038
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_small_cov-b1": {
+   "skill": -0.04185605607130127,
+   "ci95": [
+    -0.045859767154073236,
+    -0.038265656422534926
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_small_cov-b2n": {
+   "skill": -0.038048043161192036,
+   "ci95": [
+    -0.041775363504302436,
+    -0.03471044485144353
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_small_level": {
+   "skill": -0.08886730844256974,
+   "ci95": [
+    -0.11852123246540915,
+    -0.07203612259582483
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_small_ret5": {
+   "skill": -0.04363926506938487,
+   "ci95": [
+    -0.04771286492476326,
+    -0.03996780850679756
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "timesfm25_level": {
+   "skill": -0.07171669629836086,
+   "ci95": [
+    -0.07885363557357254,
+    -0.06545421867566734
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "timesfm25_ret5": {
+   "skill": -0.06960689489288607,
+   "ci95": [
+    -0.07624653193137801,
+    -0.06367904818873316
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "tirex_level": {
+   "skill": -0.07558785045280003,
+   "ci95": [
+    -0.08754759024504523,
+    -0.06761067259762651
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "tirex_ret5": {
+   "skill": -0.06449452881605078,
+   "ci95": [
+    -0.0706870768845281,
+    -0.05863862117031746
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos2_fcov-b1": {
+   "skill": -0.09303017170316008,
+   "ci95": [
+    -0.10238553307545736,
+    -0.0848305371689222
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos2_fcov-b2n": {
+   "skill": -0.08776574885013932,
+   "ci95": [
+    -0.09665189359002496,
+    -0.080258179239659
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos2_ret5c128": {
+   "skill": -0.061278689852501955,
+   "ci95": [
+    -0.06719923678136881,
+    -0.05604328145235159
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_base_cov1-b2n": {
+   "skill": -0.028112933846613064,
+   "ci95": [
+    -0.03173124607711495,
+    -0.024641201222699832
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_base_fcov-b1": {
+   "skill": -0.08190675405325609,
+   "ci95": [
+    -0.08714498935400898,
+    -0.0767596962179416
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_base_fcov-b2n": {
+   "skill": -0.077549672479853,
+   "ci95": [
+    -0.08339790681959287,
+    -0.07163217239124849
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_base_ret1": {
+   "skill": -0.0444048566343731,
+   "ci95": [
+    -0.04883173092395616,
+    -0.040106927164742893
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_base_ret5c128": {
+   "skill": -0.047696494389241506,
+   "ci95": [
+    -0.051808990693151646,
+    -0.04407685810240178
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_small_ret1": {
+   "skill": -0.03990409148790608,
+   "ci95": [
+    -0.04370528135434619,
+    -0.03652169400306883
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_small_ret5c128": {
+   "skill": -0.0528647513466991,
+   "ci95": [
+    -0.057837103789179944,
+    -0.048457266941666584
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:timesfm25_ret5c128": {
+   "skill": -0.07703834916486607,
+   "ci95": [
+    -0.0843701157384913,
+    -0.07070879841410099
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:tirex_ret5c128": {
+   "skill": -0.07903527299503277,
+   "ci95": [
+    -0.08674677544847595,
+    -0.07196465349732047
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "ft-full_cov-b2n": {
+   "skill": -0.0496318762527137,
+   "ci95": [
+    -0.05433332400300252,
+    -0.04513681861373291
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "ft-lora_cov-b1": {
+   "skill": -0.05716164638736454,
+   "ci95": [
+    -0.06275083739815487,
+    -0.05214118338370923
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "ft-lora_cov-b2n-p": {
+   "skill": -0.0589662721865678,
+   "ci95": [
+    -0.06397147103398554,
+    -0.05428657095588872
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "ft-lora_cov-b2n": {
+   "skill": -0.05700151227575123,
+   "ci95": [
+    -0.062688553539915,
+    -0.051857945359713754
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  }
+ },
+ "registered": {
+  "G2 ft-lora cov-b2n vs zero-shot chronos2 cov-b2n": {
+   "skill": 0.0015384351925334938,
+   "ci95": [
+    0.0013027754857254687,
+    0.0018360288639006296
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true,
+   "holm_reject": true
+  },
+  "G3 ft-lora cov-b2n vs ft-lora cov-b2n-p": {
+   "skill": 0.0018553564569716574,
+   "ci95": [
+    0.00044226235411557737,
+    0.003196121481267758
+   ],
+   "days_better": 14,
+   "days": 23,
+   "p_one_sided": 0.00375,
+   "pass": true,
+   "holm_reject": true
+  },
+  "G4 chronos3_base ret1 vs ret5c128": {
+   "skill": 0.0031417855958248975,
+   "ci95": [
+    0.000563545640984331,
+    0.005688764590661736
+   ],
+   "days_better": 18,
+   "days": 23,
+   "p_one_sided": 0.00825,
+   "pass": true,
+   "holm_reject": true
+  },
+  "G5 chronos3_base fcov-b2n vs cov-b2n": {
+   "skill": -0.04535058336935527,
+   "ci95": [
+    -0.04962849803857911,
+    -0.04151162479609844
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false,
+   "holm_reject": false
+  },
+  "G6 ft-lora cov-b2n vs B1": {
+   "skill": -0.05700151227575123,
+   "ci95": [
+    -0.062688553539915,
+    -0.051857945359713754
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false,
+   "holm_reject": false
+  }
+ },
+ "descriptive": {
+  "e16:chronos3_base_ret5c128 vs chronos3_base_ret5": {
+   "skill": -0.005752594242683928,
+   "ci95": [
+    -0.007011707912605775,
+    -0.004641185210728693
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "chronos3_base_cov-b2n vs e16:chronos3_base_ret5c128": {
+   "skill": 0.01612518771795446,
+   "ci95": [
+    0.013870993257776127,
+    0.018987381402209746
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos3_small_cov-b2n vs e16:chronos3_small_ret5c128": {
+   "skill": 0.014072755466982056,
+   "ci95": [
+    0.012128202166958138,
+    0.016317114109192704
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "chronos2_cov-b2n vs e16:chronos2_ret5c128": {
+   "skill": 0.0024956156468260993,
+   "ci95": [
+    7.77539010890144e-05,
+    0.0054560639252579785
+   ],
+   "days_better": 14,
+   "days": 23,
+   "p_one_sided": 0.02125,
+   "pass": true
+  },
+  "e16:chronos2_fcov-b2n vs chronos2_cov-b2n": {
+   "skill": -0.02752198471551015,
+   "ci95": [
+    -0.032709401385567036,
+    -0.022974077391202087
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  },
+  "e16:chronos3_base_cov1-b2n vs e16:chronos3_base_ret1": {
+   "skill": 0.015599240739133657,
+   "ci95": [
+    0.012388800484229138,
+    0.0188680589423095
+   ],
+   "days_better": 22,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "e16:chronos3_base_cov1-b2n vs chronos3_base_cov-b2n": {
+   "skill": 0.002608898119050851,
+   "ci95": [
+    -0.0008226028788963001,
+    0.0058024712331257835
+   ],
+   "days_better": 12,
+   "days": 23,
+   "p_one_sided": 0.07225,
+   "pass": false
+  },
+  "ft-full_cov-b2n vs ft-lora_cov-b2n": {
+   "skill": 0.006972209535604623,
+   "ci95": [
+    0.005878264500827674,
+    0.008232240682989663
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "ft-lora_cov-b1 vs chronos2_cov-b1": {
+   "skill": 0.0022532593850439486,
+   "ci95": [
+    0.0018903945104322667,
+    0.002713743252521575
+   ],
+   "days_better": 23,
+   "days": 23,
+   "p_one_sided": 0.0,
+   "pass": true
+  },
+  "ft-lora_cov-b2n vs ft-lora_cov-b1": {
+   "skill": 0.00015147552142136256,
+   "ci95": [
+    -0.0005109930311862632,
+    0.0008138022825612768
+   ],
+   "days_better": 12,
+   "days": 23,
+   "p_one_sided": 0.334,
+   "pass": false
+  },
+  "ft-lora_cov-b2n vs B2n": {
+   "skill": -0.05831039428897311,
+   "ci95": [
+    -0.06396735916951542,
+    -0.05324477784248928
+   ],
+   "days_better": 0,
+   "days": 23,
+   "p_one_sided": 1.0,
+   "pass": false
+  }
+ },
+ "G1_snapped": {
+  "B2n": {
+   "c": 0.1,
+   "vs_B0v_snapped": {
+    "skill": 0.06328218211145387,
+    "ci95": [
+     0.06010914814099841,
+     0.0669898770468048
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": 0.0013172571413314627,
+    "ci95": [
+     0.00048308671111674804,
+     0.0021395572753119766
+    ],
+    "days_better": 16,
+    "days": 23,
+    "p_one_sided": 0.0015,
+    "pass": true
+   }
+  },
+  "chronos2_cov-b1": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.015058070263517798,
+    "ci95": [
+     0.011285106238307785,
+     0.018795366466413402
+    ],
+    "days_better": 22,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.050096933314422554,
+    "ci95": [
+     -0.05479019351101276,
+     -0.045823130285571716
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos2_cov-b2n": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.01597022122094416,
+    "ci95": [
+     0.012013052050744613,
+     0.0198470630820796
+    ],
+    "days_better": 22,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.049124442557155756,
+    "ci95": [
+     -0.05383883493658532,
+     -0.04475187551025233
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos2_level": {
+   "c": 0.5,
+   "vs_B0v_snapped": {
+    "skill": -0.00828822215963676,
+    "ci95": [
+     -0.014001114300766965,
+     -0.003350116634666755
+    ],
+    "days_better": 5,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.07498760893463441,
+    "ci95": [
+     -0.08204790952761334,
+     -0.06967760168379618
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos2_ret5": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.01883676375580423,
+    "ci95": [
+     0.014995701767173023,
+     0.022916741588636522
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.046068275046978524,
+    "ci95": [
+     -0.05132189047411007,
+     -0.041796864248616
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos3_base_cov-b1": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": 0.03344366460415715,
+    "ci95": [
+     0.03023116243617146,
+     0.03708146479740257
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.030495111469520664,
+    "ci95": [
+     -0.03379397391329601,
+     -0.027484828097649967
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos3_base_cov-b2n": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": 0.03572194227497505,
+    "ci95": [
+     0.03247878728901137,
+     0.03957089132068745
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.02806612319809565,
+    "ci95": [
+     -0.03140302052902193,
+     -0.024956803624171714
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos3_base_level": {
+   "c": 0.5,
+   "vs_B0v_snapped": {
+    "skill": -0.01824912270151069,
+    "ci95": [
+     -0.07586040387547403,
+     0.007972753025528679
+    ],
+    "days_better": 17,
+    "days": 23,
+    "p_one_sided": 0.66175,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.08560743412054195,
+    "ci95": [
+     -0.14781474350021215,
+     -0.05657359133339927
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos3_base_ret5": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": 0.024234937234531406,
+    "ci95": [
+     0.021398762940524584,
+     0.02740444751089522
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.04031300639167079,
+    "ci95": [
+     -0.043736420249320965,
+     -0.03713316294895104
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos3_small_cov-b1": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": 0.02619757983415183,
+    "ci95": [
+     0.022915155837431027,
+     0.029481730665162832
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.03822053280228355,
+    "ci95": [
+     -0.041990387073611954,
+     -0.034850931159961754
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos3_small_cov-b2n": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": 0.02958734949605346,
+    "ci95": [
+     0.02629862295806638,
+     0.03297447752015822
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.034606526108957425,
+    "ci95": [
+     -0.03814356718473981,
+     -0.03139428497000275
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos3_small_level": {
+   "c": 0.5,
+   "vs_B0v_snapped": {
+    "skill": -0.004025976103093409,
+    "ci95": [
+     -0.028601639174086098,
+     0.00835398570166099
+    ],
+    "days_better": 16,
+    "days": 23,
+    "p_one_sided": 0.62675,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.07044341056325942,
+    "ci95": [
+     -0.09791846526794752,
+     -0.05682254674430891
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "chronos3_small_ret5": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": 0.02334919484557607,
+    "ci95": [
+     0.020209033258905554,
+     0.026606022217633717
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.04125734162430472,
+    "ci95": [
+     -0.04518084525241471,
+     -0.03773091174082305
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "timesfm25_level": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.005985970491155901,
+    "ci95": [
+     0.0013751304530303461,
+     0.010479566138539212
+    ],
+    "days_better": 14,
+    "days": 23,
+    "p_one_sided": 0.00875,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.05976916257186571,
+    "ci95": [
+     -0.06475787337748481,
+     -0.05535852246636802
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "timesfm25_ret5": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.008263815396614249,
+    "ci95": [
+     0.0039390869236859555,
+     0.012869748207613722
+    ],
+    "days_better": 16,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.05734063569370984,
+    "ci95": [
+     -0.061989975482910936,
+     -0.05301375192065042
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "tirex_level": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": -0.001958292931644623,
+    "ci95": [
+     -0.01155931660248381,
+     0.004722975115303736
+    ],
+    "days_better": 9,
+    "days": 23,
+    "p_one_sided": 0.6765,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.06823894785144713,
+    "ci95": [
+     -0.07884385373029815,
+     -0.061453819326104255
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "tirex_ret5": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.010515541710703569,
+    "ci95": [
+     0.005997582390905099,
+     0.015154118289018538
+    ],
+    "days_better": 19,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.05493995518077721,
+    "ci95": [
+     -0.059908324277513955,
+     -0.05029078535304753
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos2_fcov-b1": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": -0.014395994698471748,
+    "ci95": [
+     -0.02041450496029378,
+     -0.008606880600822224
+    ],
+    "days_better": 3,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.08149941741671274,
+    "ci95": [
+     -0.08894261448315464,
+     -0.07497664199753984
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos2_fcov-b2n": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": -0.009348185385869012,
+    "ci95": [
+     -0.015076679410544741,
+     -0.004066406366888625
+    ],
+    "days_better": 6,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.0761176899066065,
+    "ci95": [
+     -0.0832215672807147,
+     -0.069911732588204
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos2_ret5c128": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.012584918008773593,
+    "ci95": [
+     0.007969511125739676,
+     0.0168872404358504
+    ],
+    "days_better": 21,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.05273368734013584,
+    "ci95": [
+     -0.057705726342987256,
+     -0.048496018648289986
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos3_base_cov1-b2n": {
+   "c": 0.1,
+   "vs_B0v_snapped": {
+    "skill": 0.03676547052128332,
+    "ci95": [
+     0.03206473367177143,
+     0.04156303636110693
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.026953564398239926,
+    "ci95": [
+     -0.030535514976205862,
+     -0.023542409082799726
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos3_base_fcov-b1": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": -0.011434362186786506,
+    "ci95": [
+     -0.01670625905406144,
+     -0.00618377361740498
+    ],
+    "days_better": 4,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.07834186962203527,
+    "ci95": [
+     -0.08345663486861164,
+     -0.07333356681805002
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos3_base_fcov-b2n": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": -0.007443975394832769,
+    "ci95": [
+     -0.013342226864302498,
+     -0.0014872536190398834
+    ],
+    "days_better": 7,
+    "days": 23,
+    "p_one_sided": 0.99325,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.07408751430781857,
+    "ci95": [
+     -0.07975340677154091,
+     -0.06834908037511768
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos3_base_ret1": {
+   "c": 0.1,
+   "vs_B0v_snapped": {
+    "skill": 0.02116775693055739,
+    "ci95": [
+     0.017177953320246957,
+     0.025674698608164275
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.043583084082430945,
+    "ci95": [
+     -0.047949646170560606,
+     -0.03934494135330839
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos3_base_ret5c128": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": 0.019445941798328814,
+    "ci95": [
+     0.016345113607584515,
+     0.02258308629940272
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.04541879919973879,
+    "ci95": [
+     -0.04935529056082915,
+     -0.04199205656511258
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos3_small_ret1": {
+   "c": 0.1,
+   "vs_B0v_snapped": {
+    "skill": 0.0254747818898563,
+    "ci95": [
+     0.02171510708953345,
+     0.029472527782662
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.0389911446341038,
+    "ci95": [
+     -0.04279668189551412,
+     -0.035624032370699554
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:chronos3_small_ret5c128": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.016910210678938276,
+    "ci95": [
+     0.013529035381407864,
+     0.020205693165250532
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.048122271751561474,
+    "ci95": [
+     -0.05240876794529232,
+     -0.04427136190170937
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:timesfm25_ret5c128": {
+   "c": 0.5,
+   "vs_B0v_snapped": {
+    "skill": 0.006065708853297602,
+    "ci95": [
+     0.0022771162648041717,
+     0.010150045351230954
+    ],
+    "days_better": 17,
+    "days": 23,
+    "p_one_sided": 0.00075,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.059684149428425926,
+    "ci95": [
+     -0.06374772911883742,
+     -0.055916380822958016
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "e16:tirex_ret5c128": {
+   "c": 0.5,
+   "vs_B0v_snapped": {
+    "skill": 0.0008172556600279934,
+    "ci95": [
+     -0.0037836627738085547,
+     0.005328368733376216
+    ],
+    "days_better": 11,
+    "days": 23,
+    "p_one_sided": 0.36675,
+    "pass": false
+   },
+   "vs_B1_snapped": {
+    "skill": -0.06527979363495406,
+    "ci95": [
+     -0.0706525148712459,
+     -0.060414353398630175
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "ft-full_cov-b2n": {
+   "c": 0.2,
+   "vs_B0v_snapped": {
+    "skill": 0.021188311943517113,
+    "ci95": [
+     0.017344882978778058,
+     0.025210521737464856
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.04356116933251353,
+    "ci95": [
+     -0.04767806500880431,
+     -0.03956954446093242
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "ft-lora_cov-b1": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.016831994212142654,
+    "ci95": [
+     0.013075550630947974,
+     0.020530920682260652
+    ],
+    "days_better": 22,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.04820566232458634,
+    "ci95": [
+     -0.05266629083661113,
+     -0.04404493213198463
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "ft-lora_cov-b2n-p": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.015211755013624262,
+    "ci95": [
+     0.011914218887443748,
+     0.018911611426964188
+    ],
+    "days_better": 23,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.04993308214725056,
+    "ci95": [
+     -0.053959753567934685,
+     -0.046099955672099104
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  },
+  "ft-lora_cov-b2n": {
+   "c": 0.3,
+   "vs_B0v_snapped": {
+    "skill": 0.017179519240818508,
+    "ci95": [
+     0.01331009318961197,
+     0.02104384109135012
+    ],
+    "days_better": 22,
+    "days": 23,
+    "p_one_sided": 0.0,
+    "pass": true
+   },
+   "vs_B1_snapped": {
+    "skill": -0.04783514812893208,
+    "ci95": [
+     -0.052446754751045856,
+     -0.043519454343993534
+    ],
+    "days_better": 0,
+    "days": 23,
+    "p_one_sided": 1.0,
+    "pass": false
+   }
+  }
+ }
+}

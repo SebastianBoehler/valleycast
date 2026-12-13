@@ -80,13 +80,12 @@ Split R is Sep–Oct 2026 (calm, 23 test days); the main split is Nov–Dec 2026
 | Is that BTC-specific? | No. It replicates with placebo control on ETH, SOL and DOGE, and reverses on ADA (4.4 bp tick) (E10). |
 | Does one model work across symbols? | Not without help. Pooling hurts the large-tick pairs. Leave-one-symbol-out models keep 43–98 % of own-symbol skill, falling with tick size (E10). |
 | Does the BTC perpetual lead spot? | Only within ≲ 100 ms, which exchange timestamps cannot separate from publication timing. At ≥ 250 ms it adds nothing beyond a strong spot model, and the 0 ms effect does not replicate in the crash (E07, E09). |
-| Do time-series foundation models help? | Zero-shot on prices they lose to the random walk. On returns with order-book covariates the best (Chronos-3-base) beats it by +3.2 %, still 3.1 % behind B1 on every test day (E01, E03). |
+| Do time-series foundation models help? | Zero-shot on prices they lose to the random walk. On returns with order-book covariates the best (Chronos-3-base) beats it by +3.2 %, still 3.1 % behind B1 on every test day. LoRA, full fine-tuning, 1 s inputs and known-future covariates do not close the gap (E01, E03, E16). |
 | Is it fast enough? | C++ book → B2n features → GBDT: p50 40 µs, p99 203 µs; bit-exact with Python (E05). |
 
-**Pending:** the hybrid's own-setting ablations (E17-C); foundation-model adaptation (E16: matched context, 1 s
-inputs, LoRA and full fine-tuning); and the **forward confirmation (E12)**, whose models were
-hashed and committed before its first day (2026-12-14) existed, scored on the first 28 certified
-days. The soundness ledger is [docs/claims.md](docs/claims.md).
+**Pending:** the hybrid's own-setting ablations (E17-C); and two **forward tests** on the first 28
+certified days from 2026-12-14, both registered before those days existed: depth in GBDT (E12,
+models hashed and committed) and the raw-book hybrid (E19, models hashed before scoring). The soundness ledger is [docs/claims.md](docs/claims.md).
 
 ## References
 

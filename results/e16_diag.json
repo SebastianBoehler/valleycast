@@ -1,0 +1,37 @@
+{
+ "chronos3_base_cov-b2n": {
+  "cov80": 0.7917011364131145,
+  "width80_bp": 1.881908655166626,
+  "mean_abs_median_bp": 0.0664389580488205,
+  "corr_median_y": 0.05798744249367245,
+  "share_y_above_median": 0.4880916097008752
+ },
+ "chronos3_base_fcov-b2n": {
+  "cov80": 0.6968476509774895,
+  "width80_bp": 1.270950198173523,
+  "mean_abs_median_bp": 0.20309998095035553,
+  "corr_median_y": 0.09154704734918845,
+  "share_y_above_median": 0.5142378194801237
+ },
+ "chronos3_base_ret5c128": {
+  "cov80": 0.8196542865851003,
+  "width80_bp": 2.2850289344787598,
+  "mean_abs_median_bp": 0.0457027368247509,
+  "corr_median_y": -0.0007715214132948945,
+  "share_y_above_median": 0.5077937910915662
+ },
+ "chronos2_cov-b2n": {
+  "cov80": 0.7952714764662342,
+  "width80_bp": 2.0361859798431396,
+  "mean_abs_median_bp": 0.0934353917837143,
+  "corr_median_y": 0.014015247707997855,
+  "share_y_above_median": 0.5110593460182
+ },
+ "chronos2_fcov-b2n": {
+  "cov80": 0.7379065615883659,
+  "width80_bp": 1.6080676317214966,
+  "mean_abs_median_bp": 0.2190001904964447,
+  "corr_median_y": 0.07624310738373415,
+  "share_y_above_median": 0.5132146122697784
+ }
+}

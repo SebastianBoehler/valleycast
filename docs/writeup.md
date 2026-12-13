@@ -15,7 +15,7 @@ limit-order-book (LOB) forecasting:
 - seed × day inference;
 - decision rules fixed in a pre-registration committed to GitHub before each test.
 
-The paper's main point is that these controls change conclusions. Six times in this project a
+The paper's main point is that these controls change conclusions. Eight times in this project a
 result that would have been reported under the usual protocol changed sign, size or meaning once a
 control was added (Section 5.1). The findings that survive:
 1. **Top-of-book skill is mostly not volatility.** A gradient-boosted quantile model on
@@ -42,9 +42,9 @@ control was added (Section 5.1). The findings that survive:
    periods (−0.22 %, −0.82 %).
 5. **The perpetual's lead over spot** is confined to ≲ 100 ms, does not replicate in the crash
    period, and appears longer against a weaker own-market baseline.
-6. **Time-series foundation models** recover at most half of the top-of-book model's skill over
-   the random walk zero-shot, and only when given the order-book covariates the GBDT is built
-   from.
+6. **Time-series foundation models** recover at most about half of the top-of-book model's skill
+   over the random walk, and only when given the order-book covariates the GBDT is built from.
+   LoRA, full fine-tuning, 1 s inputs and known-future covariates do not change this.
 
 We release the evaluator, the manifests, a C++ replay engine that is bit-exact with the research
 pipeline, a viewer, and a forward test whose models were hashed and committed before its first
@@ -372,8 +372,25 @@ arms are 10-seed ensembles (which favours GBDT).
   49 % of 5 s outcomes are exactly zero, and continuous forecasters spread mass over the atom.
   Snapping near-zero deciles to zero lifts them by 0.3–1.8 points without closing the gap. Chronos-3 fails on windows where the spread is pinned
   and the series is constant.
-- **Adaptation (E16, registered, *running*).** Matched context lengths, 1 s inputs, known-future
-  covariates, LoRA [hu2021lora] and full fine-tuning of Chronos-2 with a depth placebo arm.
+- **Adaptation (E16, registered).** On E03's origins (where B1 is +6.1 % over B0v):
+
+| Adaptation | Result |
+|---|---|
+| LoRA [hu2021lora] on Chronos-2 with depth covariates, vs zero-shot | +0.15 % (23/23), passes |
+| Full fine-tuning vs LoRA (one seed) | +0.70 %; reaches +1.5 % over B0v |
+| 1 s instead of 5 s returns, same span (Chronos-3-base) | +0.31 % (18/23), passes |
+| Best configuration: Chronos-3-base, 1 s returns + depth covariates | +3.5 % over B0v |
+| Covariates declared known for the forecast step | −4.5 % (0/23), fails |
+| LoRA Chronos-2 vs GBDT B1 | −5.7 % (0/23), fails |
+
+  - No adaptation brings a foundation model within 2.6 % of B1.
+  - At matched context the covariates are worth more (+1.6 %) than E03's unmatched comparison
+    showed, so the audit's context confound had worked against the covariate arms.
+  - Known-future covariates give the most directional medians but intervals that are far too
+    narrow (80 % coverage 0.70): the model treats the covariate as explaining the step.
+  - **Another placebo that needs the no-depth arm.** After LoRA, depth beats its placebo
+    (+0.19 %, passes), but depth vs no depth is +0.015 % (12/23). The placebo hurts; depth does
+    not help.
 
 ### 4.8 Forward confirmation (E12, *pending*)
 The registration was pushed before the first forward day (2026-12-14) existed.
@@ -414,6 +431,7 @@ into.
 | The perp leads spot (+0.44 % at 0 ms) | per-delay placebo | the placebo adds +0.51 % |
 | The perp lead lasts about 0.5 s (E09) | strong own-market baseline | zero at ≥ 250 ms |
 | Yesterday's depth "helps" the hybrid (+0.18 %, seed 0) | 3 seeds | −0.09 %, as a placebo should |
+| Depth beats its placebo after LoRA (+0.19 %, registered G3 passes) | the no-depth arm | depth vs no depth +0.015 %; the placebo hurts |
 | 76 % of B1's skill is "scale" (E08) | factor out asymmetry; all 24 orders | 13 % width, 42 % symmetric |
 
 - **Shows:** on liquid, small-tick crypto spot books, a small piece of 5 s information sits

@@ -982,3 +982,47 @@ two slow ones were cancelled and rerun on mlcbm011.
   channels again costs far more (2.06 %) than the placebo contrast, as on split R.
 - Reading: the raw-book sequence result (C3) now holds in two periods, the second one registered
   before fitting. The depth result (C2) remains calm-market only; E12 is the test that decides it.
+
+## 2026-12-13 · E16 — foundation-model adaptation (split R; prereg `2026-12-13-tsfm-adapt.md`)
+`experiments/e16_tsfm_adapt.py score` → `results/e16_tsfm_adapt.json`. E03's 45 934 sparse test
+origins (23 days), 10 025 calibration origins; day-weighted raw pinball; LoRA arms are 3-seed
+means, full fine-tuning one seed. Zero-shot runs on Ferranti H100s and the M4 Max; the TimesFM
+run on CPU after the libomp fix. On these origins B1 is +6.13 % and B2n +6.24 % over B0v.
+
+**Registered (pass = lower bound > 0 and ≥ 60 % of days; Holm over G2–G6):**
+
+| | Contrast | Skill | 95 % | Days | Verdict |
+|---|---|---|---|---|---|
+| G2 | LoRA Chronos-2 cov-b2n vs zero-shot Chronos-2 cov-b2n | +0.154 % | [+0.130, +0.184] | 23/23 | ✓ (Holm) |
+| G3 | LoRA cov-b2n vs LoRA with previous-day depth | +0.186 % | [+0.044, +0.320] | 14/23 | ✓ (Holm) |
+| G4 | Chronos-3-base 1 s returns vs 5 s returns, same 640 s span | +0.314 % | [+0.056, +0.569] | 18/23 | ✓ (Holm) |
+| G5 | Chronos-3-base known-future covariates vs past covariates | −4.535 % | [−4.963, −4.151] | 0/23 | ✗ |
+| G6 | LoRA cov-b2n vs GBDT B1 | −5.700 % | [−6.269, −5.186] | 0/23 | ✗ |
+
+**Descriptive:**
+- *Adaptation helps a little and closes nothing.* LoRA adds +0.15–0.23 % to Chronos-2; full
+  fine-tuning adds +0.70 % over LoRA (one seed) and reaches +1.47 % over B0v, still below
+  zero-shot Chronos-3-base with covariates (+3.24 %) and 4.7 % below B1.
+- *Depth after LoRA is a placebo artefact.* G3 passes, but LoRA with depth vs LoRA with top of
+  book only is +0.015 % [−0.051, +0.081] (12/23): the real depth columns add nothing, and the
+  previous-day depth columns *hurt*. A placebo contrast alone would have read as a depth gain;
+  read together with the no-depth arm it is not. (Same pattern as M1 in E14 main.)
+- *Context confound (audit):* at matched context (C = 128), covariates add +1.61 %
+  (Chronos-3-base) and +1.41 % (Chronos-3-small) over returns alone, more than E03's unmatched
+  +1.05 %; the shorter context costs Chronos-3-base 0.58 % on returns. The confound favoured
+  the return-only arms, so E03 understated the covariate gain.
+- *1 s inputs* help Chronos-3-base (+0.31 %, G4), and with depth covariates reach +3.49 % over
+  B0v, the best foundation-model configuration (n.s. vs E03's 5 s cov-b2n, +0.26 %, 12/23).
+- *Known-future pairing fails by overconfidence* (`experiments/e16_diag.py` →
+  `results/e16_diag.json`, raw deciles). Chronos-3-base fcov-b2n has the most directional
+  median of the arms checked (corr with y 0.092 vs 0.058 for cov-b2n and −0.001 for returns
+  only), but its 80 % interval covers 0.70 of outcomes with width 1.27 bp (cov-b2n: 0.79,
+  1.88 bp). Chronos-2 shows the same (0.74, 1.61 bp). Declaring the covariate known for the
+  step makes the model treat it as explaining the step. The pairing is the correct predictive
+  alignment (covariate at each return's start; value at t for the step), checked in code.
+- TimesFM-2.5 at C = 128: −1.10 % vs B0v; TiRex −1.29 %.
+- After the registered snapping (c chosen on calibration days), only B2n beats snapped B1 (G1).
+
+Reading for C7: no adaptation we tried — LoRA, full fine-tuning, 1 s inputs, matched context,
+known-future covariates — brings a foundation model within 2.6 % of the GBDT on top-of-book
+features. The order-book covariates are where their skill comes from.
