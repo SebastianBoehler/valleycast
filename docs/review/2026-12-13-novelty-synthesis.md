@@ -70,3 +70,11 @@ before anything else is built.
 - Go / no-go for the cross-domain paper (E25): pilot on EPF-DE (load and renewable forecasts) and
   Time-MMD/TaTS. Proceed only if the choice of control changes a conclusion reproducibly or the
   diagnostics predict disagreement on held-out tasks; otherwise keep the paper finance-focused.
+
+## E25 pilot outcome (2026-12-13; `docs/log.md`)
+The rule said "go", but on substance it is not a go: the flips are mostly the known
+shuffle overstatement and noise around zero, and P4 failed in the opposite direction. The
+transferable result is a protocol rule, not a new paper: report placebo **and** removal with
+Ĝ = 1 − L(placebo)/L(removal). In 38/80 EPF cells Ĝ < 0 (donor refit worse than removal), so
+"beats its placebo" overstated the value. Next for the cross-domain question, only if pursued:
+a rolling-recalibration rerun with an interval-based rule, registered first.

@@ -1116,3 +1116,41 @@ TiRex on CPU (float64 paths).
 
 Against the C++ GBDT path (p99 203 µs, E05), the fastest foundation model is about 50× slower
 per forecast; TimesFM-2.5 on this setup does not fit a 5 s cadence at all.
+
+## 2026-12-13 · E25 pilot — attribution controls on day-ahead electricity prices (prereg `2026-12-13-xdomain-epf-pilot.md`)
+`experiments/e25_epf_pilot.py` → `results/e25_epf_pilot.json`. Open EPF benchmark (NP, PJM, FR, BE,
+DE; Zenodo 4624805, hashes in `data/xdomain/epf/SHA256SUMS`); last 728 days test, one fit per arm
+(no rolling recalibration); GBDT (5 seeds) and per-hour Lasso; 2 families × 5 markets × 2 learners.
+
+- **Registered go/no-go: "go" by rule 1** (8 of 10 market × family cells have a control that
+  halves, doubles or reverses the removal value). **P4 fails, in the opposite direction:**
+  Spearman −0.32 [−0.52, −0.10] between one learner's placebo–removal gap and the other learner's
+  donor gain. The diagnostic does not transfer across learners here.
+- **Why rule 1 fired (read before using the "go"):**
+  - 8 of the 16 flip cells are the inference-time shuffle, which overstates removal in 17 of 20
+    cells (e.g. DE PV+wind: removal +19–22 %, shuffle +39–41 %). This is the known
+    permute-and-predict extrapolation (Hooker et al.), not a new finding.
+  - Several of the others sit on removal values within ±1.5 % of zero, where a relative rule
+    flips on noise. The rule had no interval requirement; that was a design flaw of the prereg.
+- **The substantive finding: donor refits are often worse than removal.** In 38 of 80
+  learner × family × donor cells the model refitted on a misaligned donor is significantly worse
+  than the model without the family (Ĝ < 0, interval excludes 0); 8 are significantly positive.
+  So the placebo contrast exceeded the removal contrast, which the population identity
+  (`docs/method-note.md`) forbids. The excess is learner artefact: a misaligned covariate
+  damages a one-shot model under the non-stationarity of these test years (example: NP GBDT
+  with the load forecast, test MAE 8.1 in 2018 vs 4.2 without it, 1.52 vs 1.58 in 2017). Where
+  this happens, "beats its placebo" can coexist with "worse than not using it" (FR Lasso
+  generation forecast: removal −10.5 %, lag-1 placebo +7.1 %).
+- **Same pattern as BTC row 7 of §5.1** (LoRA: depth beat its placebo, but not the no-depth
+  arm). On BTC GBDT, Ĝ ≈ 0 (placebo vs no depth −0.004 %), so the BTC GBDT placebo
+  contrasts are not inflated this way.
+- **Detectability:** lag-1 and far donors are easy to tell from the aligned family (AUC
+  0.63–0.86); lag-7 and lag-364 are hard (0.42–0.71, mostly ≈ 0.5). Low AUC did not imply a
+  clean placebo (seasonal donors carry information, as the method note predicts).
+- **Caveats:** one fit for two test years. Base models are weak against the published
+  daily-recalibrated LEAR/DNN benchmarks, and covariates often *hurt* (13 of 20 removal values
+  ≤ +1.5 %). A rerun with rolling recalibration and an interval-based rule needs its own
+  pre-registration before any claim.
+- **Reading:** the cross-domain "go" is not earned on substance. What transfers is a
+  protocol rule: always report the placebo **and** removal contrasts with Ĝ; a negative Ĝ
+  flags a learner artefact that makes the placebo overstate.
