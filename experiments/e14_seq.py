@@ -28,7 +28,7 @@ import argparse
 import json
 import math
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -51,7 +51,11 @@ T = 100  # 10 s of 100 ms steps
 # Split-dependent globals; configure() switches them (split R is the default and the cache layout
 # of the original runs; split main writes to data/forecasts/e14_main/).
 SPLITS = {"r": (splits.TRAIN_R, splits.CALIB_R, splits.TEST_R, date(2026, 8, 31)),
-          "main": (splits.TRAIN, splits.CALIB, splits.TEST, date(2026, 10, 26))}
+          "main": (splits.TRAIN, splits.CALIB, splits.TEST, date(2026, 10, 26)),
+          # E19 forward (docs/prereg/2026-12-13-forward-hybrid.md): E12's training window, no cal/test
+          # days; models are saved to data/models/e19/ and scored by experiments/e19_forward.py.
+          "fwd": ([date(2026, 11, 13) + timedelta(days=i) for i in range(28)], [], [], date(2026, 11, 12))}
+MODELS_FWD = DATA / "models" / "e19"
 
 
 def configure(split: str) -> None:
@@ -97,16 +101,17 @@ def rows() -> dict[str, pl.DataFrame]:
         df = pl.read_parquet(p)
         return {k: df.filter(pl.col("part") == k).drop("part") for k in ("train", "cal", "test")}
     tr_days, ca_days, te_days, day0 = SPLITS[SPLIT]
-    raw = {"train": e08.load("train", tr_days), "cal": e08.load("score", ca_days),
-           "test": e08.load("score", te_days)}
+    raw = {"train": e08.load("train", tr_days)}
+    if ca_days:
+        raw["cal"], raw["test"] = e08.load("score", ca_days), e08.load("score", te_days)
     b1, _ = feature_sets(raw["train"])
     b2n = feature_set_b2n(raw["train"])
     depth = sorted(set(b2n) - set(b1))
     # placebo donor for the first training day: the day before the split (as-of on ms-of-day, so
     # the 5 s score grid of 2026-10-26 can donate to the 2 s train grid of 2026-10-27)
-    donor0 = pl.read_parquet(DATA / "features" / "e04" / ("train_prev" if SPLIT == "r" else "score")
+    donor0 = pl.read_parquet(DATA / "features" / "e04" / {"r": "train_prev", "main": "score", "fwd": "train"}[SPLIT]
                              / f"{day0.isoformat()}.parquet")
-    prevs = {"train": donor0, "cal": raw["train"], "test": raw["cal"]}
+    prevs = {"train": donor0, "cal": raw["train"], "test": raw.get("cal")}
     prep = lambda df: add_sigma(e08.with_early_mid(df)).filter(pl.col("valid") & pl.col("y_early").is_not_null())  # noqa: E731
     out = []
     rows08 = json.loads((OUT / "e08_decomposition.json").read_text())["meta"]["rows"] if SPLIT == "r" else None
@@ -287,6 +292,9 @@ def pretrain(kind: str, grid: Grid, steps: int = 6000, bs: int = 256, seed: int 
 # ---------------------------------------------------------------- supervised
 def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep: int = 8, bs: int = 1024) -> dict:
     path = CACHE / f"{name}_s{seed}.npz"
+    mpath = MODELS_FWD / f"{name}_s{seed}.pt"
+    if SPLIT == "fwd" and mpath.exists():
+        return {}
     if path.exists():
         z = np.load(path)
         return {k: z[k] for k in ("cal", "test")}
@@ -313,7 +321,7 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
         a = (np.clip(df.select(cols).to_numpy().astype(np.float32), lo, hi) - mu) / sd
         return torch.tensor(np.nan_to_num(a), device=dev)
 
-    parts = {"fit": fit, "val": val, "cal": R["cal"], "test": R["test"]}
+    parts = {"fit": fit, "val": val, **{k: R[k] for k in ("cal", "test") if R[k].height}}
     TB = {k: tab(v) for k, v in parts.items()}
     Z = {k: torch.tensor(np.clip(v["z"].to_numpy(), -50, 50).astype(np.float32), device=dev) for k, v in parts.items()}
     G = {k: gidx(v) for k, v in parts.items()} if cfg.get("seq") else None
@@ -364,6 +372,13 @@ def fit_arm(name: str, seed: int, R: dict, grid: Grid | None, meta: dict, max_ep
             if bad >= 2:
                 break
     net.load_state_dict(best_state)
+    if SPLIT == "fwd":  # E19: freeze weights and every normalisation statistic; no forecasts here
+        MODELS_FWD.mkdir(parents=True, exist_ok=True)
+        torch.save({"arm": name, "seed": seed, "cfg": cfg, "cols": cols, "lo": lo, "hi": hi, "mu": mu, "sd": sd,
+                    "grid_mu": grid.mu.cpu() if G else None, "grid_sd": grid.sd.cpu() if G else None,
+                    "val": best, "state": {k: v.cpu() for k, v in best_state.items()}}, mpath)
+        print(f"saved {mpath}", flush=True)
+        return {}
     preds = {k: predict(k).cpu().numpy() for k in ("cal", "test")}
     np.savez(path, **preds, val=best)
     return preds
