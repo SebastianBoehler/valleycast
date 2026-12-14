@@ -1203,3 +1203,43 @@ Value of each family (skill of full B2n over the arm; day-bootstrap 95 % interva
   learner can ignore, Ĝ ≈ 0 and removal is safe; with ~1–2 k daily rows under drift (EPF), Ĝ is
   often significantly negative and the placebo overstates. Which control is safe depends on the
   learner–data regime, and Ĝ measures it.
+
+## 2026-12-14 · E26a — supervised multi-symbol pretraining of the hybrid encoder (prereg `2026-12-14-e26a-multisymbol-pretrain.md`)
+`experiments/e26_pretrain.py` → `results/e26_pretrain.json`. Split R, E14 `hyb_full` fine-tuning
+(B1 + causal transformer, all channels), encoder pretrained with the decile loss on z for 8000
+steps × 512 windows on the fitting days Sep 1–23 only; one encoder per seed (0–2); M4 Max (MPS).
+Reference `hyb_full` = cached E14 seeds 0–2 (no pretraining). 3-seed ensembles, 23 test days.
+
+| Comparison | Skill | 95 % interval | Days better |
+|---|---|---|---|
+| **P1** sup4 (BTC+ETH+SOL+DOGE) vs sup1 (BTC) | +0.113 % | [+0.067, +0.166] | 20/23 — **pass, Holm** |
+| **P2** sup4 vs no pretraining | −0.008 % | [−0.042, +0.032] | 11/23 — fail |
+| sup1 vs no pretraining | −0.121 % | [−0.163, −0.079] | 5/23 |
+| sup3x (ETH+SOL+DOGE, no BTC) vs no pretraining | +0.167 % | [+0.141, +0.196] | 23/23 |
+| sup3x vs sup4 | +0.175 % | [+0.143, +0.207] | 22/23 |
+| sup3x vs GBDT B2n | +0.594 % | [+0.515, +0.678] | 23/23 |
+| no pretraining vs GBDT B2n (E14) | +0.428 % | [+0.353, +0.501] | 23/23 |
+
+Per-seed test pinball (z): none 0.24730 / 0.24801 / 0.24773; sup1 0.24826 / 0.24788 / 0.24768;
+sup4 0.24763 / 0.24784 / 0.24770; sup3x 0.24676 / 0.24720 / 0.24744 (each sup3x seed beats the
+same seed without pretraining).
+
+- **Registered outcome:** P1 passes, P2 fails; the registered decision is "run the scaling arm".
+- **What P1 means:** pretraining on BTC alone *hurts* (−0.12 %); adding three other symbols
+  only undoes that harm. P1 is "more symbols beat BTC-only pretraining", not "pretraining helps".
+- **The descriptive arm is the finding:** pretraining on the three other symbols, with no BTC
+  at all, improves the BTC hybrid by +0.17 % on every test day, every seed, and makes it the best
+  model on split R (+0.59 % over GBDT with depth). The more BTC in the pretraining mix, the worse
+  (none of BTC > 1/4 BTC > all BTC). The likeliest mechanism is double use of the fitting days:
+  the BTC share of pretraining fits the same rows that fine-tuning fits again, and early
+  stopping on Sep 24–28 does not undo it. Cross-symbol data acts as transfer plus regulariser.
+  This is a hypothesis, not tested here.
+- **Caveats:** sup3x was a descriptive arm, so its result is exploratory. Split R has served many
+  decisions. The no-pretraining reference was fitted earlier (E14), not in this run; a same-run
+  refit is part of the next design. The sup3x seed-0 pretraining was killed at step 6000 by
+  memory pressure and rerun from step 0 (same seed, same code) before any sup3x forecast existed.
+- **Next (E26b, to be registered):** scaling with the target symbol excluded from pretraining.
+  Primary: pretrained on N other symbols vs no pretraining (refit in the same run), N ∈ {3, 15}.
+  A control arm pretrains on BTC from days *before* the fitting window, to separate "double use
+  of the fitting days" from "other symbols carry transferable structure". Confirmation on the
+  main split and in the forward test (E19-style frozen models).

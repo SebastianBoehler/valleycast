@@ -97,3 +97,8 @@ Prompted by public LOB foundation-model releases (e.g. TickSSM, Kronos). Not reg
   inside the pretrained model; Ĝ for each.
 - Cheapest decisive check first: the E14 hybrid's frame encoder pretrained on BTC+ETH+SOL+DOGE
   vs BTC only, scored on split R. If that is flat, the scaling arm is unlikely to pay.
+
+### E26a outcome (2026-12-14, `docs/log.md`)
+P1 passed, P2 failed. Pretraining on other symbols *without* BTC helped (+0.17 %, 23/23; best
+split-R model), and BTC in the pretraining mix hurt. E26b re-centres the scaling arm on
+target-excluded pretraining vs no pretraining, with a BTC-earlier-days control.
