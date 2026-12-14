@@ -1243,3 +1243,36 @@ same seed without pretraining).
   A control arm pretrains on BTC from days *before* the fitting window, to separate "double use
   of the fitting days" from "other symbols carry transferable structure". Confirmation on the
   main split and in the forward test (E19-style frozen models).
+
+## 2026-12-14 · E26b — target-excluded pretraining: scaling and mechanism (prereg `2026-12-14-e26b-target-excluded-pretrain.md`)
+`experiments/e26_data.py`, `experiments/e26_pretrain.py score_b` → `results/e26b_pretrain.json`.
+Split R, E26a settings, 3 seeds, M4 Max. The same-run reference `hyb_none` (no pretraining,
+refitted today) is **bit-identical** to the E14 `hyb_full` forecasts (max abs difference 0 on all
+three seeds): MPS training is deterministic here, so earlier E14 references are reproducible.
+
+| Test | Skill | 95 % interval | Days better | |
+|---|---|---|---|---|
+| **Q1** 15 non-BTC symbols vs none | +0.074 % | [+0.048, +0.104] | 20/23 | pass, Holm |
+| **Q2** ETH+SOL+DOGE vs none | +0.167 % | [+0.141, +0.196] | 23/23 | pass, Holm |
+| **Q3** 15 symbols vs 3 | −0.093 % | [−0.121, −0.065] | 3/23 | fail |
+| M1 BTC Aug 8–30 vs none | +0.054 % | [+0.024, +0.088] | 15/23 | pass |
+| M2 ETH+SOL+DOGE vs BTC Aug 8–30 | +0.113 % | [+0.082, +0.144] | 21/23 | pass |
+| M3 15 symbols vs BTC Aug 8–30 | +0.020 % | [−0.007, +0.045] | 14/23 | fail |
+
+vs GBDT B2n: none +0.428 %, BTC-early +0.481 %, 15 symbols +0.502 %, ETH+SOL+DOGE +0.594 %
+(all 23/23).
+
+- **Registered decision: E26c** (Q1 and Q2 pass with Holm). E26a's descriptive result
+  replicates against a same-run reference, and a second target-excluded set also helps.
+- **Mechanism, by the reading fixed in the prereg:** M1 passes (pretraining on BTC rows that are
+  not the fine-tuning rows helps a little, so E26a's BTC-only harm was double use of the fitting
+  days) and M2 passes (ETH+SOL+DOGE beat extra BTC days by +0.11 %), so the three large pairs carry
+  transferable information beyond more BTC data.
+- **No scaling in N at fixed compute.** 15 symbols are worse than 3 and no better than extra BTC
+  days. The 12 added pairs are smaller, thinner and often large-tick (HYPE 0.01 at ~$40, DATA,
+  VVV), and at 8000 steps each symbol gets a fifth of the samples. What transfers looks like
+  *similar microstructure* (liquid, small-tick), not *more symbols*. Untested hypothesis: weight
+  or select pretraining symbols by relative tick size and liquidity.
+- **Paper framing this supports:** "pretraining on other assets helps a 5 s BTC forecaster, the
+  target's own fitting rows hurt, and symbol similarity matters more than symbol count", with
+  the attribution controls (same-run reference, earlier-days control) that make it readable.
