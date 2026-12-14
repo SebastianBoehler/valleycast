@@ -1,0 +1,36 @@
+{
+ "prereg": "docs/prereg/2026-12-14-e26c-pretrain-confirm.md",
+ "fit_days": "2026-11-13 .. 2026-12-05",
+ "val_days": "2026-12-06 .. 2026-12-10",
+ "forward_from": "2026-12-15",
+ "files": {
+  "hyb_sup3x_s0.pt": "5f3a1679f79569be886903cfaf3dcf498587ab418fe1ebe0f7f092282a8b4a70",
+  "hyb_sup3x_s1.pt": "896448fbbe1f65c41bf342c533eeccd1cccf4687a4782f4a690ec313dc7d93d8",
+  "hyb_sup3x_s2.pt": "ba92a4c620345783842ddc17c7d4cfa9f0c4648cebc77ec209197ae63ddaa19e",
+  "hyb_sup3x_s3.pt": "77970838964cd9acf03f1cde16a66369fc945221c7dcb5d0e2991a219b432a52",
+  "hyb_sup3x_s4.pt": "2d6493180a45f843afea5fb9d6faa59e4a8bbe1864e460a1e45309fd0eade7ed",
+  "hyb_none_s0.pt": "5bbcf9164f5ba2724e247cf3c971e56a58992c0b0b949cad97b49f179794d256",
+  "hyb_none_s1.pt": "27c9297c402cbfb0b38355ebc040a20103fdce0446e419c138b5e180ec7f5fdf",
+  "hyb_none_s2.pt": "faddbc2509a180c33d65276f2543f341a0774b74977ddc449903c763c3318261",
+  "hyb_none_s3.pt": "70f9153eb2cd889c49bfe87de3605a5539ca8403c624e2e1ce8e2ca23774e011",
+  "hyb_none_s4.pt": "728074603a5f4df3ffce0c52c946324cea2a143c9e8f9e07985ef3117c0daf7d",
+  "enc_sup3x_s0.pt": "e3fa63d36c5425a244e345d6cfb24899fb964975335fb6ab88dcc0d8f084a8e0",
+  "enc_sup3x_s1.pt": "9201c08711416eba255974a7fe4fe220727e20fe904126c5579bff0d6520a121",
+  "enc_sup3x_s2.pt": "93ae3c686c07ae9111f61d2a71aa58126ed3600854ea7cca55f9f8782ea6f84d",
+  "enc_sup3x_s3.pt": "7770b05d64c0ab49ce3fb9cba077c22d53a7ee3faf0691ce01fc9ff92e74c93a",
+  "enc_sup3x_s4.pt": "6484229aa9ab43b9a710dd19bba793a44102f5d13da5a37c761bb420f9d076c7"
+ },
+ "val_loss": {
+  "hyb_sup3x_s0.pt": 0.3553304076194763,
+  "hyb_sup3x_s1.pt": 0.3551284074783325,
+  "hyb_sup3x_s2.pt": 0.3552943468093872,
+  "hyb_sup3x_s3.pt": 0.3550889790058136,
+  "hyb_sup3x_s4.pt": 0.3551359474658966,
+  "hyb_none_s0.pt": 0.3550916910171509,
+  "hyb_none_s1.pt": 0.3549899756908417,
+  "hyb_none_s2.pt": 0.3550246059894562,
+  "hyb_none_s3.pt": 0.3549143671989441,
+  "hyb_none_s4.pt": 0.3553251624107361
+ },
+ "stamp": "20261214T102133Z"
+}
