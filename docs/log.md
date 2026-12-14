@@ -1276,3 +1276,27 @@ vs GBDT B2n: none +0.428 %, BTC-early +0.481 %, 15 symbols +0.502 %, ETH+SOL+DOG
 - **Paper framing this supports:** "pretraining on other assets helps a 5 s BTC forecaster, the
   target's own fitting rows hurt, and symbol similarity matters more than symbol count", with
   the attribution controls (same-run reference, earlier-days control) that make it readable.
+
+## 2026-12-14 · E26c — confirmation of target-excluded pretraining (prereg `2026-12-14-e26c-pretrain-confirm.md`)
+`experiments/e26_data.py --set e26c`, `experiments/e26_pretrain.py --split main|fwd`,
+`experiments/e26_forward.py`. ETH+SOL+DOGE pretraining (E26a `sup3x` recipe) on each split's own
+fitting days, M4 Max.
+
+**Part A, crash period (split main, 12 test days, 3 seeds) → `results/e26c_main.json`:**
+
+| Comparison | Skill | 95 % interval | Days better |
+|---|---|---|---|
+| **A1** sup3x vs none (same machine) | −0.034 % | [−0.067, +0.010] | 4/12 — **fail** |
+| none vs cached E14-main `hyb_full` (CUDA) | −0.005 % | [−0.031, +0.019] | 4/12 |
+| sup3x vs GBDT B2n | +0.175 % | [+0.082, +0.311] | 10/12 |
+| none vs GBDT B2n | +0.208 % | [+0.135, +0.322] | 12/12 |
+
+- **A1 fails.** In the crash period, the +0.17 % split-R gain from pretraining on ETH, SOL and
+  DOGE is gone (point estimate slightly negative, interval contains 0). This is the same period
+  in which depth adds nothing (§4.2) and 5 s volatility is about four times higher. Per the
+  prereg, unless the forward test (F1) passes, target-excluded pretraining is reported as a
+  split-R (calm-market) finding only.
+- **Part B, forward:** 10 frozen models (sup3x, none × seeds 0–4) and 5 encoders hashed in
+  `results/e26c_models.json` (commit 0a6a197, 2026-12-14 10:21 UTC, before the window opens on
+  2026-12-15 UTC). Validation pinball: sup3x 0.35509–0.35533, none 0.35491–0.35533. Scorer
+  dry-run on training days passes (pipeline check only). F1/F2 verdict after 28 certified days.
