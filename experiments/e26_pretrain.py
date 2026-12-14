@@ -44,10 +44,22 @@ KINDS = {"sup1": ["BTCUSDT"], "sup4": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "DOGEUSD
          "sup15x": ["ETHUSDT", "SOLUSDT", "DOGEUSDT"] + [s + "USDT" for s in
                                                          "HYPE MNT AAVE XRP NEAR LINK INJ PEPE DATA VVV ENA LTC".split()],
          "supBe": ["BTCUSDT"]}
-e14.configure("r")
-FIT = sorted(date.fromisoformat(d) for d in e14.FIT_DAYS)  # Sep 1-23
-GRID_DAYS = [date(2026, 8, 31)] + FIT
-assert FIT[0] == date(2026, 9, 1) and FIT[-1] == date(2026, 9, 23) and len(FIT) == 23
+FIT: list[date] = []
+GRID_DAYS: list[date] = []
+
+
+def setup(split: str) -> None:
+    """Split R (default; E26a/b), main (E26c part A) or fwd (E26c part B, E19's window)."""
+    global FIT, GRID_DAYS, CACHE
+    e14.configure(split)
+    FIT = sorted(date.fromisoformat(d) for d in e14.FIT_DAYS)
+    GRID_DAYS = [FIT[0] - timedelta(days=1)] + FIT
+    CACHE = DATA / "forecasts" / ("e26" if split == "r" else f"e26_{split}")
+    assert len(FIT) == 23 and FIT == [FIT[0] + timedelta(days=i) for i in range(23)]
+    assert {"r": date(2026, 9, 1), "main": date(2026, 10, 27), "fwd": date(2026, 11, 13)}[split] == FIT[0]
+
+
+setup("r")
 EARLY = [date(2026, 8, 7) + timedelta(days=i) for i in range(24)]  # supBe: Aug 7 history + Aug 8-30
 assert EARLY[-1] == date(2026, 8, 30)
 dev = e14.dev
@@ -56,10 +68,11 @@ dev = e14.dev
 class SymData:
     """One symbol: raw grid over GRID_DAYS, own standardisation, E10 training origins on FIT days."""
 
-    def __init__(self, sym: str, days: list[date] = GRID_DAYS):
+    def __init__(self, sym: str, days: list[date] | None = None):
         """days[0] is window history only; origins come from days[1:]. The concatenated grid is a
         memory-mapped file (data/seq_cat/), so 15 symbols fit in RAM; values equal the day files."""
         self.sym = sym
+        days = days or GRID_DAYS
         cat = DATA / "seq_cat" / f"{sym}_{days[0].isoformat()}_{days[-1].isoformat()}.npy"
         if not cat.exists():
             cat.parent.mkdir(parents=True, exist_ok=True)
@@ -268,13 +281,70 @@ def score_b() -> None:
     print("decision:", res.get("decision"), "| seed pinball:", {a: [round(v, 5) for v in s] for a, s in seed.items()})
 
 
+def score_main() -> None:
+    """E26c part A (split main): A1 hyb_sup3x vs hyb_none; descriptive vs cached hyb_full and GBDT."""
+    te = e14.rows()["test"]
+    y, sig, days = te["y"].to_numpy(), te["sigma"].to_numpy(), te["day"].to_numpy()
+    order = sorted(set(days.tolist()))
+    arms = {a: [e14.CACHE / f"{a}_s{s}.npz" for s in SEEDS] for a in ("hyb_none", "hyb_full", "hyb_sup3x")}
+    for m in ("B1", "B2n"):
+        arms[f"gbdt_{m}"] = sorted(e14.CACHE.glob(f"gbdt_{m}_s*.npz"))
+    Ls = {}
+    for a, fs in arms.items():
+        if fs and all(f.exists() for f in fs):
+            q = np.mean([np.sort(np.load(f)["test"], 1) for f in fs], 0)
+            assert len(q) == len(y)
+            Ls[a] = e08.per_day_loss(y, q * sig[:, None], days, order)
+    seed = {a: [float(e08.per_day_loss(y, np.sort(np.load(f)["test"], 1) * sig[:, None], days, order).mean())
+                for f in arms[a]] for a in Ls if a.startswith("hyb_")}
+    res = {"meta": {"experiment": "e26c_main", "prereg": "docs/prereg/2026-12-14-e26c-pretrain-confirm.md",
+                    "stamp": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"), "days": order, "rows_test": int(len(y))},
+           "pinball": {a: float(v.mean()) for a, v in Ls.items()}, "seed_pinball": seed,
+           "descriptive": {f"{a} vs {b}": e08.day_boot(Ls[a], Ls[b]) for a, b in
+                           [("hyb_none", "hyb_full"), ("hyb_sup3x", "hyb_full"), ("hyb_sup3x", "gbdt_B2n"),
+                            ("hyb_none", "gbdt_B2n")] if a in Ls and b in Ls}}
+    if "hyb_sup3x" in Ls and "hyb_none" in Ls:
+        r = e08.day_boot(Ls["hyb_sup3x"], Ls["hyb_none"])
+        idx = np.random.default_rng(0).integers(0, len(order), (4000, len(order)))
+        r["p_one_sided"] = float(np.mean(1 - Ls["hyb_sup3x"][idx].mean(1) / Ls["hyb_none"][idx].mean(1) <= 0))
+        r["pass"] = e08.ok(r)
+        res["registered"] = {"A1 hyb_sup3x vs hyb_none": r}
+    (OUT / "e26c_main.json").write_text(json.dumps(res, indent=1) + "\n")
+    f = lambda r: f"{100 * r['skill']:+.3f}% [{100 * r['ci95'][0]:+.3f}, {100 * r['ci95'][1]:+.3f}] {r['days_better']}/{r['days']}"  # noqa: E731
+    for blk in ("registered", "descriptive"):
+        for k, r in res.get(blk, {}).items():
+            print(blk[:4], k, f(r), *([f"pass={r['pass']}"] if "pass" in r else []))
+    print("seed pinball:", {a: [round(v, 5) for v in s] for a, s in seed.items()})
+
+
+def hash_fwd(seeds: list[int]) -> None:
+    """E26c part B: SHA-256 of the frozen forward models and their pretrained encoders."""
+    import hashlib
+    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()  # noqa: E731
+    files = {f"{a}_s{s}.pt": e14.MODELS_FWD / f"{a}_s{s}.pt" for a in ("hyb_sup3x", "hyb_none") for s in seeds}
+    files |= {f"enc_sup3x_s{s}.pt": CACHE / f"enc_sup3x_s{s}.pt" for s in seeds}
+    missing = [k for k, p in files.items() if not p.exists()]
+    assert not missing, missing
+    man = {"prereg": "docs/prereg/2026-12-14-e26c-pretrain-confirm.md", "fit_days": "2026-11-13 .. 2026-12-05",
+           "val_days": "2026-12-06 .. 2026-12-10", "forward_from": "2026-12-15",
+           "files": {k: sha(p) for k, p in files.items()},
+           "val_loss": {k: float(torch.load(p, map_location="cpu", weights_only=False)["val"])
+                        for k, p in files.items() if not k.startswith("enc_")},
+           "stamp": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")}
+    assert datetime.now(timezone.utc).date() < date(2026, 12, 15), "too late: forward window has started"
+    (OUT / "e26c_models.json").write_text(json.dumps(man, indent=1) + "\n")
+    print(f"{len(files)} files hashed -> results/e26c_models.json")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["pretrain", "finetune", "score", "score_b"])
+    ap.add_argument("cmd", choices=["pretrain", "finetune", "score", "score_b", "score_main", "hash"])
+    ap.add_argument("--split", choices=["r", "main", "fwd"], default="r")
     ap.add_argument("--kinds", nargs="+", default=["sup1", "sup4"])
     ap.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
+    setup(a.split)
     torch.set_num_threads(4)
     if a.cmd == "pretrain":
         assert not ("supBe" in a.kinds and len(a.kinds) > 1), "supBe uses other days; run it alone"
@@ -288,6 +358,10 @@ def main() -> None:
         finetune(a.kinds, a.seeds)
     elif a.cmd == "score":
         score()
+    elif a.cmd == "score_main":
+        score_main()
+    elif a.cmd == "hash":
+        hash_fwd(a.seeds)
     else:
         score_b()
 

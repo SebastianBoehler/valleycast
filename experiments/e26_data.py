@@ -26,6 +26,9 @@ SETS = {
     "sup15x": ([s + "USDT" for s in "HYPE MNT AAVE XRP NEAR LINK INJ PEPE DATA VVV ENA LTC".split()],
                date(2026, 8, 31), date(2026, 9, 23)),
     "supBe": (["BTCUSDT"], date(2026, 8, 7), date(2026, 8, 30)),
+    # E26c (docs/prereg/2026-12-14-e26c-pretrain-confirm.md): main fitting Oct 27 - Nov 18 and forward
+    # fitting Nov 13 - Dec 5, each with the day before as window history
+    "e26c": (["ETHUSDT", "SOLUSDT", "DOGEUSDT"], date(2026, 10, 26), date(2026, 12, 5)),
 }
 
 
